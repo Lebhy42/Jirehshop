@@ -173,6 +173,7 @@ a.btn { display: block; text-decoration: none; }
 .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .prod .n { font-weight: 500; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; margin-top: 4px; }
 .prod.off .ph img { opacity: .5; }
+.prod .cols { font-size: 13px; color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
 .price { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--plum); }
 .price s { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: .88em; }
 .badge { position: absolute; top: 8px; left: 8px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: var(--paper); }
@@ -441,7 +442,7 @@ textarea { resize: vertical; min-height: 72px; }
       <div class="tallas" id="d-tallas" role="group" aria-label="Elige tu talla"></div>
     </div>
     <div class="stack sm" id="d-colores-box">
-      <strong class="small">Color</strong>
+      <strong class="small">Colores disponibles</strong>
       <div class="tallas" id="d-colores" role="group" aria-label="Elige tu color"></div>
     </div>
     <p class="banner" id="d-agotado" hidden>Por ahora está agotado. Pregúntanos si vuelve a llegar.</p>
@@ -1190,7 +1191,14 @@ function abrirPendiente() {
 function cardHTML(p) {
   const badge = p.estado === 'oculto' ? '<span class="badge">Oculto</span>' : p.estado === 'agotado' ? '<span class="badge">Agotado</span>'
     : p.oferta ? `<span class="badge sale">-${Math.round(100 - 100 * p.oferta / p.precio)}%</span>` : '';
-  return `<button type="button" class="prod${p.estado !== 'disponible' ? ' off' : ''}" data-id="${esc(p.id)}"><span class="ph">${p.fotos[0] ? imgHTML(p.fotos[0], 500, p.nombre) : ''}${badge}</span><span class="n">${esc(p.nombre)}</span><span class="price">${precioHTML(p)}</span></button>`;
+  return `<button type="button" class="prod${p.estado !== 'disponible' ? ' off' : ''}" data-id="${esc(p.id)}"><span class="ph">${p.fotos[0] ? imgHTML(p.fotos[0], 500, p.nombre) : ''}${badge}</span><span class="n">${esc(p.nombre)}</span>${coloresHTML(p)}<span class="price">${precioHTML(p)}</span></button>`;
+}
+// "3 colores: Negro, Beige, Rosa palo" debajo del nombre en la cuadrícula
+function coloresHTML(p) {
+  const c = Array.isArray(p.colores) ? p.colores : [];
+  if (!c.length) return '';
+  const lista = c.length > 4 ? c.slice(0, 4).join(', ') + '…' : c.join(', ');
+  return `<span class="cols">${c.length === 1 ? 'Color' : c.length + ' colores'}: ${esc(lista)}</span>`;
 }
 function renderCatalogo() {
   const duena = !!PIN;
