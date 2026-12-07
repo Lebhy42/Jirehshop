@@ -46,3 +46,17 @@ Viene dentro del mismo `Catalogo.gs`. Para activarla: pega el `Catalogo.gs` nuev
   la guardaron). **Avisar por WhatsApp** abre el chat con el mensaje listo y la quita de la lista.
   Abajo, **Esperando**, con un resumen de lo que más piden (útil para resurtir tallas).
 - Todo se guarda en la pestaña nueva **Deseos** (se crea sola con el primer deseo).
+
+# Activar el Resumen de ventas y clientas (una sola vez, 3 minutos)
+
+La página `/lealtad/#resumen` (o desde `#tienda`, botón **Ver resumen de ventas y clientas**) muestra lo más vendido,
+las clientas que más compran, las que están a 1 sello del premio y las que ya no han vuelto, con un botón de WhatsApp
+para mandarles una promoción. Se entra con el mismo PIN de la tienda.
+
+1. Abre la hoja de Google Sheets con la cuenta de la tienda: **Extensiones > Apps Script**.
+2. Abre el archivo **Catalogo**, borra todo y pega el `Catalogo.gs` nuevo. Guarda.
+3. **Implementar > Gestionar implementaciones**, **lápiz**, Versión: **Nueva versión**, **Implementar**.
+
+El resumen solo **lee** las pestañas Clientes, Movimientos, Ventas, Apartados y Abonos; no cambia nada.
+"Lo más vendido" y lo que gastó cada clienta salen de la pestaña **Ventas** (punto de venta): para ligar una venta
+a una clienta, escribe su código (JR-…) en la columna **Clienta**. Mientras no haya ventas, se ordena por sellos.

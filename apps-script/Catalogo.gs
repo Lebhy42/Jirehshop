@@ -11,6 +11,7 @@
  *  - Los productos en la pestaña "Catalogo".
  *  - Los apartados en "Apartados" y cada abono en "Abonos".
  *  - La lista de deseos de las clientas en "Deseos".
+ * Y arma el Resumen de la dueña (#resumen) leyendo Clientes, Movimientos, Ventas, Apartados y Abonos (no escribe nada).
  *
  * Después de pegarlo: Implementar > Gestionar implementaciones > (lápiz) > Versión: Nueva versión > Implementar.
  * Google pedirá permiso para usar Drive (para guardar las fotos). La dirección /exec no cambia.
@@ -188,6 +189,14 @@ const ACCIONES_CATALOGO = {
       }
       return { ok: true, apartado: pubAp(conAbonos([a])[0], true) };
     });
+  },
+
+  /* ---------- resumen para la dueña (#resumen) ---------- */
+  resumen(p) {
+    if (!pinCatalogo(p.pin)) return SIN_PIN;
+    const dias = [7, 30, 90, 0].indexOf(Number(p.dias)) >= 0 ? Number(p.dias) : 30;
+    const sinVolver = [30, 45, 60, 90].indexOf(Number(p.sinVolver)) >= 0 ? Number(p.sinVolver) : 45;
+    return resumenDatos(dias, sinVolver);
   },
 
   cancelarApartado(p) {
@@ -396,3 +405,127 @@ function papelera(id) { try { DriveApp.getFileById(id).setTrashed(true); } catch
 function texto(s, max) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max); }
 // evita que un texto que empieza con = + - @ se tome como fórmula en la hoja
 function celda(v) { return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; }
+
+/* ---------- resumen: lo más vendido, mejores clientas y las que ya no han vuelto ---------- */
+// Solo lee. Cada pestaña se busca por el nombre de sus encabezados, así no importa el orden de las columnas
+// ni si alguna pestaña todavía no existe (por ejemplo Ventas antes de instalar el punto de venta).
+function resumenDatos(dias, sinVolver) {
+  const ahora = Date.now();
+  const desde = dias ? ahora - dias * 864e5 : 0;
+  const enPeriodo = (t) => t && t >= desde;
+  const meta = typeof META !== 'undefined' ? Number(META) || 5 : 5;
+
+  const cli = tabla('Clientes');
+  const clientes = cli.filas.map(r => ({
+    id: String(cli.v(r, 'id')).trim().toUpperCase(), nombre: String(cli.v(r, 'nombre')).trim(),
+    tel: String(cli.v(r, 'tel')).replace(/\D/g, '').slice(-10),
+    sellos: Number(cli.v(r, 'sellos')) || 0, premios: Number(cli.v(r, 'premios')) || 0,
+    alta: tiempo(cli.v(r, 'alta')), ultima: tiempo(cli.v(r, 'ultima')),
+  })).filter(c => /^JR-/.test(c.id));
+  const porId = {};
+  clientes.forEach(c => { porId[c.id] = c; c.compras = 0; c.comprasP = 0; c.gasto = 0; c.gastoP = 0; c.visita = Math.max(c.alta, c.ultima); });
+  // nombre -> clienta, solo si el nombre no se repite (para ligar ventas escritas con el nombre)
+  const porNombre = {};
+  clientes.forEach(c => { const k = normal(c.nombre); if (k) porNombre[k] = porNombre[k] === undefined ? c : null; });
+
+  // Movimientos: cada sello es una compra de $400 o más
+  const mov = tabla('Movimientos');
+  let sellosP = 0, premiosP = 0;
+  mov.filas.forEach(r => {
+    const c = porId[String(mov.v(r, 'id')).trim().toUpperCase()];
+    const tipo = normal(mov.v(r, 'movimiento'));
+    const t = tiempo(mov.v(r, 'fecha'));
+    const d = tipo === 'sello' ? 1 : tipo === 'sello quitado' ? -1 : 0;
+    if (d) { if (enPeriodo(t)) sellosP += d; if (c) { c.compras += d; if (enPeriodo(t)) c.comprasP += d; } }
+    if (tipo.indexOf('premio') === 0 && enPeriodo(t)) premiosP++;
+    if (c && d > 0) c.visita = Math.max(c.visita, t);
+  });
+
+  // Ventas del punto de venta (si existe la pestaña)
+  const ven = tabla('Ventas');
+  const productos = {};
+  const tickets = {};
+  let sinNumero = 0, totalP = 0, utilidadP = 0, piezasP = 0, hayVentas = false;
+  ven.filas.forEach(r => {
+    const prod = String(ven.v(r, 'producto')).trim();
+    if (!prod) return;
+    hayVentas = true;
+    const t = tiempo(ven.v(r, 'fecha'));
+    const cant = Number(ven.v(r, 'cantidad')) || 1;
+    const total = Number(ven.v(r, 'total')) || 0;
+    const quien = String(ven.v(r, 'clienta')).trim();
+    const m = /JR-[A-Z0-9]{4,}/i.exec(quien);
+    const c = m ? porId[m[0].toUpperCase()] : porNombre[normal(quien)];
+    if (c) { c.gasto += total; c.visita = Math.max(c.visita, t); if (enPeriodo(t)) c.gastoP += total; }
+    if (!enPeriodo(t)) return;
+    totalP += total; piezasP += cant; utilidadP += Number(ven.v(r, 'utilidad')) || 0;
+    tickets[String(ven.v(r, 'venta')) || 'sin número ' + (++sinNumero)] = 1;
+    const k = normal(prod).replace(/ \(\d+\)$/, '');
+    const x = productos[k] || (productos[k] = { nombre: prod.replace(/ \(\d+\)$/, ''), piezas: 0, total: 0 });
+    x.piezas += cant; x.total += total;
+  });
+
+  // Apartados y abonos
+  const aps = leerApartados();
+  const abiertos = aps.filter(a => a.estado === 'abierto');
+  const porCobrar = abiertos.reduce((s, a) => s + Math.max(0, a.total - a.pagado), 0);
+  const vencidos = abiertos.filter(a => tiempo(a.limite) && tiempo(a.limite) < ahora).length;
+  const abonos = filas(HOJA_ABONOS, COLS_ABONO);
+  const abonosP = abonos.reduce((s, b) => s + (enPeriodo(tiempo(b.fecha)) ? Number(b.monto) || 0 : 0), 0);
+  abonos.forEach(b => { const c = porId[String(b.cliente).toUpperCase()]; if (c) c.visita = Math.max(c.visita, tiempo(b.fecha)); });
+  const apartadas = {};
+  aps.filter(a => a.estado !== 'cancelado' && enPeriodo(tiempo(a.alta))).forEach(a => {
+    const k = normal(a.prenda); const x = apartadas[k] || (apartadas[k] = { nombre: a.prenda, piezas: 0, total: 0 });
+    x.piezas++; x.total += a.total;
+  });
+
+  const dia = (t) => t ? Math.floor((ahora - t) / 864e5) : null;
+  const pubC = (c) => ({ id: c.id, nombre: c.nombre, tel: c.tel, sellos: c.sellos, premios: c.premios,
+    compras: Math.max(0, c.compras), comprasP: Math.max(0, c.comprasP), gasto: c.gasto, gastoP: c.gastoP, dias: dia(c.visita) });
+  const top = (o) => Object.keys(o).map(k => o[k]).sort((a, b) => b.piezas - a.piezas || b.total - a.total).slice(0, 10);
+
+  const mejores = clientes
+    .filter(c => dias ? (c.comprasP > 0 || c.gastoP > 0) : (c.compras > 0 || c.gasto > 0 || c.premios > 0))
+    .sort((a, b) => dias
+      ? (b.gastoP - a.gastoP || b.comprasP - a.comprasP || a.visita - b.visita)
+      : (b.gasto - a.gasto || (b.compras + b.premios * meta) - (a.compras + a.premios * meta)))
+    .slice(0, 15).map(pubC);
+  const ausentes = clientes
+    .filter(c => c.tel.length === 10 && c.visita && ahora - c.visita >= sinVolver * 864e5)
+    .sort((a, b) => (b.compras + b.premios * meta) - (a.compras + a.premios * meta) || b.gasto - a.gasto || a.visita - b.visita)
+    .slice(0, 60).map(pubC);
+  const casiPremio = clientes.filter(c => c.sellos === meta - 1 && c.tel.length === 10).map(pubC);
+
+  return {
+    ok: true, dias, sinVolver, meta, hayVentas,
+    totales: {
+      clientas: clientes.length, nuevas: clientes.filter(c => enPeriodo(c.alta)).length,
+      sellos: Math.max(0, sellosP), premios: premiosP,
+      ventas: totalP, utilidad: utilidadP, piezas: piezasP, tickets: Object.keys(tickets).length,
+      abonos: abonosP, apartadosAbiertos: abiertos.length, porCobrar, vencidos,
+    },
+    masVendido: top(productos), masApartado: top(apartadas),
+    mejores, ausentes, casiPremio,
+  };
+}
+// Lee una pestaña completa; v(fila, 'nombre') busca la columna cuyo encabezado empieza con ese nombre
+function tabla(nombre) {
+  const h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nombre);
+  if (!h || h.getLastRow() < 2) return { filas: [], v: () => '' };
+  const datos = h.getDataRange().getValues();
+  const enc = datos.shift().map(normal);
+  const cache = {};
+  const col = (k) => cache[k] !== undefined ? cache[k] : (cache[k] = enc.findIndex(e => e === k || e.indexOf(k) === 0));
+  return { filas: datos, v: (r, k) => { const i = col(k); return i < 0 || r[i] == null ? '' : r[i]; } };
+}
+function normal(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+// Fechas de la hoja: objeto fecha, texto ISO o "dd/mm/aaaa hh:mm"
+function tiempo(v) {
+  if (!v) return 0;
+  if (v instanceof Date) return v.getTime() || 0;
+  const s = String(v).trim();
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
+  const t = new Date(s).getTime();
+  return isNaN(t) ? 0 : t;
+}
