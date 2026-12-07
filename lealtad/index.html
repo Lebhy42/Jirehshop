@@ -306,6 +306,24 @@ textarea { resize: vertical; min-height: 72px; }
 .bar { height: 6px; border-radius: 99px; background: var(--blush); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--magenta); border-radius: 99px; transition: width .4s var(--ease); }
 
+/* resumen (#resumen): cifras grandes, listas con botón de WhatsApp */
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 720px) { .kpis { grid-template-columns: repeat(3, 1fr); gap: 14px; } }
+.kpi { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow-1); min-width: 0; }
+.kpi .k { font-size: 13px; color: var(--muted); font-weight: 500; }
+.kpi b { font-size: 26px; font-weight: 600; letter-spacing: -.02em; color: var(--plum); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi .sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rlist { display: flex; flex-direction: column; }
+.rrow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 11px 2px; border-bottom: 1px solid var(--hair); }
+.rrow:last-child { border-bottom-color: transparent; }
+.rrow .n { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.rrow .t { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; grid-column: 1; }
+.rrow .s { font-variant-numeric: tabular-nums; color: var(--plum); font-weight: 600; text-align: right; grid-row: 1 / span 2; grid-column: 2; }
+.rrow .btn { grid-row: 1 / span 2; grid-column: 2; }
+.rrow .bar { grid-column: 1 / -1; margin-top: 4px; }
+.rrow .rk { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.rrow .ya { font-size: 12px; font-weight: 600; color: var(--ok); }
+
 @media (prefers-reduced-motion: reduce) { .stamp.pop, dialog.sheet[open], .toast { animation: none; } * { transition: none !important; } }
 
 /* impresión del cartel: solo la marca y el cartel, siempre en colores claros */
@@ -334,6 +352,7 @@ textarea { resize: vertical; min-height: 72px; }
       <button type="button" data-view="clienta" aria-pressed="true">Clienta</button>
       <button type="button" data-view="tienda" aria-pressed="false">Tienda</button>
       <button type="button" data-view="catalogo" aria-pressed="false">Catálogo</button>
+      <button type="button" data-view="resumen" aria-pressed="false">Resumen</button>
       <button type="button" data-view="cartel" aria-pressed="false">Cartel QR</button>
     </div>
   </div>
@@ -457,6 +476,12 @@ textarea { resize: vertical; min-height: 72px; }
       </div>
 
       <div class="panel">
+        <div class="client-head"><h2>Resumen</h2></div>
+        <p class="note">Lo más vendido, las clientas que más compran y las que ya no han vuelto, para mandarles una promoción.</p>
+        <a class="btn ghost" href="#resumen">Ver resumen de ventas y clientas</a>
+      </div>
+
+      <div class="panel">
         <div class="client-head"><h2>Catálogo</h2></div>
         <p class="note">Sube fotos de tus prendas con precio y tallas. Tus clientas las ven en la página y te las piden por WhatsApp.</p>
         <a class="btn ghost" href="#catalogo">Agregar o editar productos</a>
@@ -470,6 +495,66 @@ textarea { resize: vertical; min-height: 72px; }
     </div>
   </section>
 
+
+  <!-- ======== RESUMEN (solo dueña) ======== -->
+  <section id="v-resumen" class="stack lg" hidden>
+    <div class="cat-head">
+      <div class="stack sm"><span class="eyebrow">Solo para la dueña</span><h1>Resumen de ventas y clientas</h1></div>
+      <a class="link" href="#tienda">Ir a la caja</a>
+    </div>
+    <form id="x-pin" class="panel" hidden style="max-width:400px">
+      <label for="x-pin-in">PIN de la tienda
+        <input id="x-pin-in" type="password" inputmode="numeric" required maxlength="12" autocomplete="off">
+      </label>
+      <p class="err" id="x-pin-err" role="alert" hidden></p>
+      <button class="btn" type="submit" id="x-pin-btn">Ver resumen</button>
+    </form>
+    <div id="x-main" class="stack lg" hidden>
+      <div class="chips" id="x-periodo" role="group" aria-label="Periodo">
+        <button type="button" data-dias="7" aria-pressed="false">7 días</button>
+        <button type="button" data-dias="30" aria-pressed="true">30 días</button>
+        <button type="button" data-dias="90" aria-pressed="false">3 meses</button>
+        <button type="button" data-dias="0" aria-pressed="false">Todo</button>
+      </div>
+      <p class="note" id="x-estado" aria-live="polite"></p>
+      <div class="kpis" id="x-kpis"></div>
+
+      <div class="panel">
+        <div class="client-head"><h2>Lo más vendido</h2><span class="note" id="x-mv-n"></span></div>
+        <div class="rlist" id="x-mv"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Clientas que más compran</h2>
+        <p class="note">Por lo que gastaron (pestaña Ventas de la hoja) y por sus sellos: cada sello es una compra de $400 o más.</p>
+        <div class="rlist" id="x-mejores"></div>
+      </div>
+
+      <div class="panel" id="x-casi-box">
+        <div class="client-head"><h2>Les falta 1 sello</h2><span class="note" id="x-casi-n"></span></div>
+        <p class="note">Avísales que con su próxima compra se llevan el premio.</p>
+        <div class="rlist" id="x-casi"></div>
+      </div>
+
+      <div class="panel">
+        <div class="client-head"><h2>Ya no han vuelto</h2><span class="note" id="x-aus-n"></span></div>
+        <label for="x-sinvolver">No vienen desde hace
+          <select id="x-sinvolver">
+            <option value="30">1 mes o más</option>
+            <option value="45" selected>Mes y medio o más</option>
+            <option value="60">2 meses o más</option>
+            <option value="90">3 meses o más</option>
+          </select>
+        </label>
+        <label for="x-promo">Mensaje de promoción
+          <textarea id="x-promo" rows="4" maxlength="600"></textarea>
+        </label>
+        <p class="note">Donde dice <strong>{nombre}</strong> se pone el nombre de cada clienta. Toca <strong>WhatsApp</strong> en cada una para mandárselo. Primero salen las que más compraban.</p>
+        <div class="rlist" id="x-aus"></div>
+      </div>
+      <button class="link" type="button" id="x-salir">Salir</button>
+    </div>
+  </section>
 
   <!-- ======== CATÁLOGO ======== -->
   <section id="v-catalogo" class="stack lg" hidden>
@@ -774,6 +859,28 @@ const local = (() => {
       if (!a) return { ok: false, error: 'No encontramos ese apartado.' };
       a.estado = 'cancelado'; save(db); return { ok: true, apartado: pubAp(a, true) };
     },
+
+    /* resumen: en la demo solo hay tarjetas y apartados (sin pestaña Ventas) */
+    async resumen(p) {
+      const no = sinPermiso(p); if (no) return no;
+      const db = load(), ahora = Date.now(), dias = Number(p.dias), desde = dias ? ahora - dias * 864e5 : 0;
+      const t = (s) => new Date(s || 0).getTime() || 0;
+      const cs = db.clientes.map(c => {
+        const visita = Math.max(t(c.alta), t(c.ultima)), compras = Math.max(0, c.sellos - CONFIG.SELLO_REGALO) + c.premios * CONFIG.META;
+        return { id: c.id, nombre: c.nombre, tel: c.tel, sellos: c.sellos, premios: c.premios, compras, comprasP: visita >= desde ? compras : 0, gasto: 0, gastoP: 0, dias: visita ? Math.floor((ahora - visita) / 864e5) : null, visita };
+      });
+      const aps = db.apartados || [], abiertos = aps.filter(a => a.estado === 'abierto');
+      const apart = {};
+      aps.filter(a => a.estado !== 'cancelado' && t(a.alta) >= desde).forEach(a => { const x = apart[a.prenda] || (apart[a.prenda] = { nombre: a.prenda, piezas: 0, total: 0 }); x.piezas++; x.total += a.total; });
+      const porCompras = (a, b) => b.compras - a.compras;
+      return { ok: true, dias, sinVolver: Number(p.sinVolver), meta: CONFIG.META, hayVentas: false,
+        totales: { clientas: cs.length, nuevas: db.clientes.filter(c => t(c.alta) >= desde).length, sellos: cs.reduce((s, c) => s + c.comprasP, 0), premios: 0, ventas: 0, utilidad: 0, piezas: 0, tickets: 0,
+          abonos: 0, apartadosAbiertos: abiertos.length, porCobrar: abiertos.reduce((s, a) => s + a.total - a.pagado, 0), vencidos: abiertos.filter(a => t(a.limite) < ahora).length },
+        masVendido: [], masApartado: Object.values(apart).sort((a, b) => b.piezas - a.piezas).slice(0, 10),
+        mejores: cs.filter(c => dias ? c.comprasP : c.compras).sort(porCompras).slice(0, 15),
+        ausentes: cs.filter(c => c.visita && ahora - c.visita >= Number(p.sinVolver) * 864e5).sort(porCompras),
+        casiPremio: cs.filter(c => c.sellos === CONFIG.META - 1) };
+    },
   };
 })();
 function pubAp(a, conTel) {
@@ -794,7 +901,7 @@ function validarApartado(d) {
 // Guardar productos, apartados y abonos sí se puede reintentar: cada uno lleva un código propio y el servidor no lo repite.
 const SIN_REINTENTO = ['sellar', 'canjear', 'cancelarApartado'];
 // El catálogo y los apartados viajan por POST (las fotos no caben en una dirección); los atiende Catalogo.gs
-const POR_POST = ['catalogo', 'subirFoto', 'guardarProducto', 'borrarProducto', 'apartados', 'misApartados', 'nuevoApartado', 'abonar', 'cancelarApartado'];
+const POR_POST = ['catalogo', 'subirFoto', 'guardarProducto', 'borrarProducto', 'apartados', 'misApartados', 'nuevoApartado', 'abonar', 'cancelarApartado', 'resumen'];
 async function api(action, params = {}) {
   if (DEMO) return local[action](params);
   const intentos = SIN_REINTENTO.includes(action) ? 1 : 3;
@@ -853,11 +960,12 @@ let catPendiente = null;  // #catalogo/P-XXXXXX abre esa prenda directo (enlace 
 function vistaDeHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === 'catalogo' || h.startsWith('catalogo/')) { catPendiente = h.split('/')[1] || null; return 'catalogo'; }
-  return ['tienda', 'cartel'].includes(h) ? h : 'clienta';
+  return ['tienda', 'cartel', 'resumen'].includes(h) ? h : 'clienta';
 }
 function setView(v) {
-  ['clienta', 'tienda', 'cartel', 'catalogo'].forEach(n => { $('v-' + n).hidden = n !== v; });
-  $('app').classList.toggle('ancho', v === 'catalogo');
+  ['clienta', 'tienda', 'cartel', 'catalogo', 'resumen'].forEach(n => { $('v-' + n).hidden = n !== v; });
+  $('app').classList.toggle('ancho', v === 'catalogo' || v === 'resumen');
+  if (v === 'resumen') initResumen();
   if (v === 'catalogo') initCatalogo();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
   if (v === 'clienta') { if (!clientaIniciada) { clientaIniciada = true; initClienta(); } else if (miTarjeta) cargarTarjeta(miTarjeta.id); }
@@ -994,6 +1102,7 @@ function initTienda() { recuperarPin().then(ok => { if (ok) tiendaAbierta(); });
 function salirDuena() {
   PIN = null; sesion.del('jireh_pin');
   $('f-pin').hidden = false; $('s-main').hidden = true; $('s-client').hidden = true; actual = null;
+  $('x-main').hidden = true; resumen = null;
 }
 $('f-pin').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1478,6 +1587,116 @@ $('k-share-cat').addEventListener('click', async () => {
   if (navigator.share) { try { await navigator.share({ title: 'Catálogo Jireh shop', text: texto, url: CAT_URL }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   window.open(waLink('', texto + ' ' + CAT_URL), '_blank', 'noopener');
 });
+
+/* ---------- resumen (solo dueña) ---------- */
+// Lee todo de la hoja (Clientes, Movimientos, Ventas, Apartados, Abonos) con la acción 'resumen' de Catalogo.gs
+let resumen = null, resDias = 30, cargandoRes = false;
+const PROMO_DEF = '¡Hola {nombre}! Te extrañamos en Jireh shop 💜 Ya llegaron prendas nuevas. Ven a verlas o mira el catálogo aquí: ' + CAT_URL;
+const avisos = { get() { try { return JSON.parse(store.get('jireh_avisos')) || {}; } catch { return {}; } }, marcar(k) { const a = this.get(); a[k] = new Date().toISOString(); store.set('jireh_avisos', JSON.stringify(a)); } };
+$('x-promo').value = store.get('jireh_promo') || PROMO_DEF;
+$('x-promo').addEventListener('input', () => { store.set('jireh_promo', $('x-promo').value); renderAusentes(); });
+
+function initResumen() {
+  recuperarPin().then(ok => {
+    $('x-pin').hidden = ok; $('x-main').hidden = !ok;
+    if (ok) cargarResumen(); else $('x-pin-in').focus();
+  });
+}
+$('x-pin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('x-pin-btn'); if (btn.disabled) return;
+  btn.disabled = true;
+  const r = await validarPin($('x-pin-in').value.trim());
+  btn.disabled = false;
+  if (!r.ok) return showErr($('x-pin-err'), r.error || 'PIN incorrecto.');
+  $('x-pin-in').value = ''; showErr($('x-pin-err'));
+  $('x-pin').hidden = true; $('x-main').hidden = false; cargarResumen();
+});
+$('x-salir').addEventListener('click', () => { salirDuena(); $('x-pin').hidden = false; });
+$('x-periodo').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-dias]'); if (!b) return;
+  resDias = Number(b.dataset.dias);
+  $('x-periodo').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  cargarResumen();
+});
+$('x-sinvolver').addEventListener('change', cargarResumen);
+
+async function cargarResumen() {
+  if (cargandoRes) return;
+  cargandoRes = true; $('x-estado').textContent = 'Cargando…';
+  const r = await api('resumen', { pin: PIN, dias: resDias, sinVolver: $('x-sinvolver').value });
+  cargandoRes = false;
+  if (!r.ok) {
+    $('x-estado').textContent = r.error === 'Acción no válida.'
+      ? 'Falta activar el resumen en Google: pega el Catalogo.gs nuevo en Apps Script y haz una "Nueva versión" de la implementación.'
+      : (r.error || 'No se pudo cargar. Revisa tu internet.');
+    return;
+  }
+  resumen = r; $('x-estado').textContent = '';
+  renderResumen();
+}
+const periodoTxt = (d) => d === 7 ? 'en 7 días' : d === 30 ? 'en 30 días' : d === 90 ? 'en 3 meses' : 'desde el inicio';
+const telBonito = (t) => String(t || '').replace(/(\d{2})(\d{4})(\d{4})/, '$1 $2 $3');
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+function haceDias(n) { return n == null ? 'sin visitas' : n === 0 ? 'vino hoy' : n === 1 ? 'vino ayer' : n < 60 ? `hace ${n} días` : `hace ${Math.round(n / 30)} meses`; }
+function filaWA(c, texto, clave, extra) {
+  const ya = avisos.get()[clave];
+  return `<div class="rrow"><span class="n">${esc(c.nombre)}</span>
+    <span class="t">${esc(extra)}${ya ? ` · <span class="ya">Mensaje enviado ${esc(fecha(ya))}</span>` : ''}</span>
+    <a class="btn wa sm" target="_blank" rel="noopener" data-aviso="${esc(clave)}" href="${esc(waLink('52' + c.tel, texto.replace(/\{nombre\}/gi, c.nombre.split(' ')[0])))}">WhatsApp</a></div>`;
+}
+function renderResumen() {
+  const r = resumen, T = r.totales, p = periodoTxt(r.dias);
+  const kpis = [
+    ['Ventas ' + p, r.hayVentas ? peso.format(T.ventas) : '—', r.hayVentas ? `${plural(T.tickets, 'venta', 'ventas')}${T.utilidad ? ' · ganancia ' + peso.format(T.utilidad) : ''}` : 'Se llena con la pestaña Ventas'],
+    ['Piezas vendidas', r.hayVentas ? T.piezas : '—', r.hayVentas ? p : 'Se llena con la pestaña Ventas'],
+    ['Compras con sello', T.sellos, 'de $400 o más, ' + p],
+    ['Clientas nuevas', T.nuevas, `${T.clientas} con tarjeta en total`],
+    ['Premios entregados', T.premios, p],
+    ['Por cobrar en apartados', peso.format(T.porCobrar), `${plural(T.apartadosAbiertos, 'apartado', 'apartados')}${T.vencidos ? ` · ${T.vencidos} vencido${T.vencidos > 1 ? 's' : ''}` : ''}${T.abonos ? ' · abonos ' + peso.format(T.abonos) : ''}`],
+  ];
+  $('x-kpis').innerHTML = kpis.map(([k, v, sub]) => `<div class="kpi"><span class="k">${esc(k)}</span><b>${esc(v)}</b><span class="sub">${esc(sub)}</span></div>`).join('');
+
+  // lo más vendido (si todavía no hay ventas registradas, lo más apartado)
+  const usaAp = !r.masVendido.length && r.masApartado.length;
+  const mv = usaAp ? r.masApartado : r.masVendido;
+  $('x-mv-n').textContent = usaAp ? 'Por apartados, ' + p : mv.length ? p : '';
+  const max = Math.max(1, ...mv.map(x => x.piezas));
+  $('x-mv').innerHTML = mv.length ? mv.map((x, i) => `<div class="rrow"><span class="n"><span class="rk">${i + 1}.</span>${esc(x.nombre)}</span>
+      <span class="t">${usaAp ? plural(x.piezas, 'apartado', 'apartados') : plural(x.piezas, 'pieza', 'piezas')}</span>
+      <span class="s">${peso.format(x.total)}</span><span class="bar"><i style="width:${Math.round(x.piezas / max * 100)}%"></i></span></div>`).join('')
+    : `<p class="note">${r.hayVentas ? 'No hubo ventas ' + p + '.' : 'Todavía no hay ventas registradas. Cuando anotes tus ventas en la pestaña <strong>Ventas</strong> de la hoja (el punto de venta), aquí verás qué prendas se venden más.'}</p>`;
+
+  // mejores clientas
+  const conDinero = r.mejores.some(c => r.dias ? c.gastoP : c.gasto);
+  $('x-mejores').innerHTML = r.mejores.length ? r.mejores.map((c, i) => {
+    const compras = r.dias ? c.comprasP : c.compras, gasto = r.dias ? c.gastoP : c.gasto;
+    const det = [plural(compras, 'compra con sello', 'compras con sello'), c.premios ? plural(c.premios, 'premio', 'premios') : '', haceDias(c.dias)].filter(Boolean).join(' · ');
+    return `<div class="rrow"><span class="n"><span class="rk">${i + 1}.</span>${esc(c.nombre)}</span><span class="t">${esc(det)}</span>
+      <span class="s">${conDinero ? (gasto ? peso.format(gasto) : '') : `${c.sellos}/${r.meta}`}</span></div>`;
+  }).join('') : `<p class="note">Nadie ha ganado sellos ${p}.</p>`;
+
+  // les falta 1 sello
+  const msgCasi = `¡Hola {nombre}! Te falta solo 1 sello para tu premio en Jireh shop: ${CONFIG.PREMIO}. Con tu próxima compra de $400 o más te lo llevas 💜`;
+  $('x-casi-n').textContent = r.casiPremio.length ? plural(r.casiPremio.length, 'clienta', 'clientas') : '';
+  $('x-casi').innerHTML = r.casiPremio.length ? r.casiPremio.map(c => filaWA(c, msgCasi, 'casi:' + c.id, `${c.sellos}/${r.meta} sellos · ${haceDias(c.dias)}`)).join('')
+    : '<p class="note">Ahorita ninguna clienta está a 1 sello del premio.</p>';
+  renderAusentes();
+}
+function renderAusentes() {
+  if (!resumen) return;
+  const xs = resumen.ausentes, texto = $('x-promo').value.trim() || PROMO_DEF;
+  $('x-aus-n').textContent = xs.length ? plural(xs.length, 'clienta', 'clientas') : '';
+  $('x-aus').innerHTML = xs.length ? xs.map(c => filaWA(c, texto, 'promo:' + c.id,
+      `${haceDias(c.dias)} · ${c.compras + c.premios * resumen.meta ? plural(c.compras + c.premios * resumen.meta, 'compra', 'compras') : 'solo sacó su tarjeta'}${c.gasto ? ' · ' + peso.format(c.gasto) : ''} · tel. ${telBonito(c.tel)}`)).join('')
+    : '<p class="note">¡Muy bien! Todas tus clientas han venido en este tiempo.</p>';
+}
+// al tocar WhatsApp se marca como enviado (se guarda en este celular)
+document.querySelectorAll('#x-casi, #x-aus').forEach(el => el.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-aviso]'); if (!a) return;
+  avisos.marcar(a.dataset.aviso);
+  setTimeout(() => { if (a.closest('#x-aus')) renderAusentes(); else renderResumen(); }, 300);
+}));
 
 /* ---------- cartel ---------- */
 function renderCartel() {
