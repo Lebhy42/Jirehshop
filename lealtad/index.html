@@ -95,7 +95,7 @@ strong { font-weight: 600; }
 
 /* barra de demo: control segmentado */
 .demo { background: var(--blush); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill); }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill); }
 .tabs button { flex: 1 1 auto; font: 500 14px var(--f-body); padding: 7px 10px; border-radius: 9px; border: 0; background: transparent; color: var(--ink); cursor: pointer; transition: background var(--t) var(--ease), color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
 .tabs button[aria-pressed="true"] { background: var(--surface); color: var(--plum); font-weight: 600; box-shadow: 0 1px 3px rgba(34,21,44,.12), 0 0 0 .5px rgba(34,21,44,.06); }
 
@@ -339,13 +339,46 @@ textarea { resize: vertical; min-height: 72px; }
 .rrow .rk { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
 .rrow .ya { font-size: 12px; font-weight: 600; color: var(--ok); }
 
+/* inicio de la dueña (#jefa): cifras arriba y botones grandes tipo app */
+.volver { font: 600 14px var(--f-body); padding: 7px 12px 7px 9px; border-radius: 999px; border: 1px solid var(--hair); background: var(--fill); color: var(--plum); text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; transition: transform var(--t-fast) var(--ease); }
+.volver:active { transform: scale(.96); }
+.volver:not([hidden]) + .tam { margin-left: 8px; }
+.volver:not([hidden]) + .tam span { display: none; }
+.brand .volver svg { width: 9px; height: 14px; color: currentColor; }
+#s-ap-panel, #s-deseos-panel, #s-clientas-panel { scroll-margin-top: 80px; }
+.brand .volver { margin-left: auto; }
+.j-hola { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.j-fecha { font-size: 15px; color: var(--muted); }
+.kpis a.kpi { text-decoration: none; color: inherit; transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+@media (hover: hover) { .kpis a.kpi:hover { border-color: color-mix(in srgb, var(--plum) 35%, transparent); } }
+.kpis a.kpi:active { transform: scale(.97); }
+.kpi.alerta b { color: var(--magenta); }
+@media (min-width: 720px) { .kpis.cuatro { grid-template-columns: repeat(4, 1fr); } }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 720px) { .tiles { grid-template-columns: repeat(4, 1fr); gap: 16px; } }
+.tile { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 128px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--hair); box-shadow: var(--shadow-1); color: var(--ink); text-decoration: none; box-sizing: border-box; transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), box-shadow var(--t) var(--ease); }
+@media (hover: hover) { .tile:hover { border-color: color-mix(in srgb, var(--plum) 35%, transparent); box-shadow: var(--shadow-2); } }
+.tile:active { transform: scale(.97); }
+.tile .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--blush); color: var(--plum); display: grid; place-items: center; margin-bottom: auto; }
+.tile .ic svg { width: 22px; height: 22px; }
+.tile strong { font-size: 16px; letter-spacing: -.01em; margin-top: 12px; line-height: 1.25; }
+.tile span.d { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.tile .pill { position: absolute; top: 14px; right: 14px; }
+.tile.main { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 14px; color: #FDF9FC; border: none;
+  background: radial-gradient(120% 140% at 105% -20%, rgba(224,128,208,.8) 0, transparent 55%), linear-gradient(160deg, #5B2585 0%, #3D1659 100%); }
+.tile.main .ic { background: rgba(255,255,255,.16); color: #fff; margin: 0; flex: none; }
+.tile.main strong { margin: 0; font-size: 18px; }
+.tile.main span.d { color: rgba(253,249,252,.8); }
+@media (min-width: 720px) { .tile.main { grid-column: span 2; } }
+.recordar { flex-direction: row; align-items: center; gap: 10px; font-weight: 400; font-size: 15px; }
+.recordar input { width: 20px; height: 20px; margin: 0; accent-color: var(--plum); flex: none; }
 @media (prefers-reduced-motion: reduce) { .stamp.pop, dialog.sheet[open], .toast { animation: none; } * { transition: none !important; } }
 
 /* impresión del cartel: solo la marca y el cartel, siempre en colores claros */
 @media print {
   :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
     --paper: #fff; --surface: #fff; --ink: #22152C; --muted: #6D5A78; --plum: #4A1D6B; --magenta: #B03A93; --line: #E9D9E6; --hair: #E9D9E6; color-scheme: light; }
-  .wrap > :not(.brand):not(#v-cartel), #v-cartel > :not(.poster), .toast, .tam { display: none !important; }
+  .wrap > :not(.brand):not(#v-cartel), #v-cartel > :not(.poster), .toast, .tam, .volver { display: none !important; }
   body { zoom: 1 !important; }
   .wrap { max-width: none; padding: 0; }
   .brand { position: static; background: #fff; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -364,6 +397,7 @@ textarea { resize: vertical; min-height: 72px; }
   <div class="demo" id="demoBar" hidden>
     <span><strong>Modo demostración.</strong> Los datos se guardan solo en este navegador. Cambia de vista para probar los dos lados.</span>
     <div class="tabs" role="group" aria-label="Vista">
+      <button type="button" data-view="jefa" aria-pressed="false">Dueña</button>
       <button type="button" data-view="clienta" aria-pressed="true">Clienta</button>
       <button type="button" data-view="tienda" aria-pressed="false">Tienda</button>
       <button type="button" data-view="catalogo" aria-pressed="false">Catálogo</button>
@@ -375,9 +409,51 @@ textarea { resize: vertical; min-height: 72px; }
   <header class="brand">
     <svg viewBox="0 0 64 40" aria-hidden="true"><use href="#fish"/></svg>
     <span class="name">Jireh shop</span>
+    <a class="volver" id="ir-jefa" href="#jefa" hidden><svg width="9" height="14" viewBox="0 0 9 14" aria-hidden="true"><path d="M7.5 1.5 2 7l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Inicio</a>
     <button type="button" class="tam" id="tam" aria-label="Tamaño del texto">Aa <span id="tam-n">Normal</span></button>
   </header>
 
+  <!-- ======== INICIO DE LA DUEÑA ======== -->
+  <section id="v-jefa" class="stack lg" hidden>
+    <div class="j-hola">
+      <div class="stack sm"><span class="eyebrow">Solo para la dueña</span><h1 id="j-titulo">Hola, jefa</h1></div>
+      <span class="j-fecha" id="j-fecha"></span>
+    </div>
+    <form id="j-pin" class="panel" hidden style="max-width:400px">
+      <p class="note">Escribe tu PIN una vez y desde aquí entras a todo: caja, catálogo, clientas, apartados y resumen.</p>
+      <label for="j-pin-in">PIN de la tienda
+        <input id="j-pin-in" type="password" inputmode="numeric" required maxlength="12" autocomplete="off">
+      </label>
+      <label class="recordar" for="j-recordar"><input id="j-recordar" type="checkbox" checked> Recordar en este celular</label>
+      <p class="err" id="j-pin-err" role="alert" hidden></p>
+      <button class="btn" type="submit" id="j-pin-btn">Entrar</button>
+      <p class="note" id="j-pin-hint" hidden>En la demostración el PIN es <strong>2603</strong>.</p>
+    </form>
+    <div id="j-main" class="stack lg" hidden>
+      <div class="kpis cuatro" id="j-kpis">
+        <a class="kpi" href="#tienda/clientas"><span class="k">Clientas con tarjeta</span><b id="j-k-clientas">–</b><span class="sub" id="j-k-clientas-s">&nbsp;</span></a>
+        <a class="kpi" href="#tienda/clientas" id="j-k-premios-box"><span class="k">Premio listo</span><b id="j-k-premios">–</b><span class="sub">tienen 5 sellos</span></a>
+        <a class="kpi" href="#tienda/apartados" id="j-k-aps-box"><span class="k">Apartados por cobrar</span><b id="j-k-aps">–</b><span class="sub" id="j-k-aps-s">&nbsp;</span></a>
+        <a class="kpi" href="#tienda/deseos" id="j-k-deseos-box"><span class="k">Para avisar</span><b id="j-k-deseos">–</b><span class="sub" id="j-k-deseos-s">lista de deseos</span></a>
+      </div>
+      <div class="tiles">
+        <a class="tile main" href="#tienda"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2"/></svg></span><div class="stack sm" style="gap:2px"><strong>Poner sellos</strong><span class="d">Escanea la tarjeta de la clienta o busca su teléfono</span></div></a>
+        <a class="tile" href="#catalogo"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span><strong>Catálogo</strong><span class="d">Subir y editar prendas</span></a>
+        <a class="tile" href="#tienda/clientas"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg></span><strong>Tarjetas de clientas</strong><span class="d">Buscar y ver sus sellos</span></a>
+        <a class="tile" href="#tienda/apartados"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/></svg></span><strong>Apartados</strong><span class="d">Abonos y saldos</span><span class="pill" id="j-t-aps" hidden></span></a>
+        <a class="tile" href="#tienda/deseos"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg></span><strong>Lista de deseos</strong><span class="d">Avisar cuando llegue su talla</span><span class="pill" id="j-t-deseos" hidden></span></a>
+        <a class="tile" href="#resumen"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><strong>Resumen</strong><span class="d">Lo más vendido y quién no ha vuelto</span></a>
+        <a class="tile" href="#cartel"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 17h6"/><path d="M10 10h4v4h-4z"/></svg></span><strong>Cartel QR</strong><span class="d">Imprimir el cartel para caja</span></a>
+        <a class="tile" id="j-hoja" target="_blank" rel="noopener" href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h8M12 10v8"/></svg></span><strong>Hoja de Google</strong><span class="d">Punto de venta, ventas e inventario</span></a>
+        <a class="tile" href="./"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6"/></svg></span><strong>Ver como clienta</strong><span class="d">La página que ven tus clientas</span></a>
+      </div>
+      <div class="panel">
+        <strong>Ten este inicio a un toque</strong>
+        <p class="small muted">Con esta pantalla abierta, abre el menú del navegador (los tres puntitos ⋮ en Android, o el botón Compartir en iPhone) y toca <strong>“Agregar a pantalla de inicio”</strong>. Te queda un ícono en tu celular que abre directo aquí.</p>
+      </div>
+      <button class="link" type="button" id="j-salir">Salir (pedir el PIN otra vez)</button>
+    </div>
+  </section>
   <!-- ======== CLIENTA ======== -->
   <section id="v-clienta" class="stack lg">
     <div id="c-loading" class="note">Cargando tu tarjeta…</div>
@@ -490,12 +566,12 @@ textarea { resize: vertical; min-height: 72px; }
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="s-ap-panel">
         <div class="client-head"><h2>Apartados pendientes</h2><span class="note" id="s-ap-total"></span></div>
         <div class="list" id="s-ap-list"></div>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="s-deseos-panel">
         <div class="client-head"><h2>Lista de deseos</h2><span class="note" id="s-deseos-total"></span></div>
         <p class="note">Prendas que tus clientas guardaron. Cuando llega su talla o le bajas el precio, aparecen arriba en verde para que les avises por WhatsApp.</p>
         <div class="stack sm" id="s-deseos"></div>
@@ -513,7 +589,7 @@ textarea { resize: vertical; min-height: 72px; }
         <a class="btn ghost" href="#catalogo">Agregar o editar productos</a>
       </div>
 
-      <div class="panel">
+      <div class="panel" id="s-clientas-panel">
         <div class="client-head"><h2>Clientas</h2><span class="note" id="s-total"></span></div>
         <input id="s-filter" type="search" placeholder="Buscar por nombre, código o teléfono" aria-label="Buscar clienta" autocomplete="off">
         <div class="list" id="s-list"></div>
@@ -775,7 +851,9 @@ const CONFIG = {
   TALLAS: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Unitalla'],
   MAX_FOTOS: 6,
   APARTADO_PCT: 30,                          // % mínimo para apartar (igual que en Catalogo.gs)
-  APARTADO_DIAS: 21                          // días para liquidar (igual que en Catalogo.gs)
+  APARTADO_DIAS: 21,                         // días para liquidar (igual que en Catalogo.gs)
+  // Hoja de Google de la tienda (botón "Hoja de Google" en el inicio de la dueña). Solo abre para quien tenga permiso.
+  HOJA_URL: 'https://docs.google.com/spreadsheets/d/14EGtvx-69hi-CK5hxg1S8Oe4GMrMh7k6P2WRYrhK8Y8/edit'
 };
 /* ========================================================== */
 
@@ -1048,15 +1126,23 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 
 /* ---------- vistas ---------- */
 let clientaIniciada = false;
+let tiendaFoco = null;   // #tienda/apartados, #tienda/deseos, #tienda/clientas: baja directo a esa parte
+let vistaActual = 'clienta';
 let catPendiente = null;  // #catalogo/P-XXXXXX abre esa prenda directo (enlace para compartir)
 function vistaDeHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === 'catalogo' || h.startsWith('catalogo/')) { catPendiente = h.split('/')[1] || null; return 'catalogo'; }
+  if (h.startsWith('tienda/')) { tiendaFoco = h.split('/')[1]; return 'tienda'; }
+  if (['jefa', 'inicio', 'duena', 'dueña', 'panel'].includes(h)) return 'jefa';
   return ['tienda', 'cartel', 'resumen'].includes(h) ? h : 'clienta';
 }
 function setView(v) {
-  ['clienta', 'tienda', 'cartel', 'catalogo', 'resumen'].forEach(n => { $('v-' + n).hidden = n !== v; });
-  $('app').classList.toggle('ancho', v === 'catalogo' || v === 'resumen');
+  vistaActual = v;
+  ['jefa', 'clienta', 'tienda', 'cartel', 'catalogo', 'resumen'].forEach(n => { $('v-' + n).hidden = n !== v; });
+  $('app').classList.toggle('ancho', v === 'catalogo' || v === 'resumen' || v === 'jefa');
+  window.scrollTo(0, 0);
+  actualizarVolver();
+  if (v === 'jefa') initJefa();
   if (v === 'resumen') initResumen();
   if (v === 'catalogo') initCatalogo();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
@@ -1065,7 +1151,7 @@ function setView(v) {
   if (v === 'cartel') renderCartel();
   if (v !== 'tienda') stopScan();
 }
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { catPendiente = null; setView(b.dataset.view); }));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { catPendiente = null; tiendaFoco = null; setView(b.dataset.view); }));
 window.addEventListener('hashchange', () => setView(vistaDeHash()));
 
 /* ---------- clienta ---------- */
@@ -1169,12 +1255,18 @@ $('t-otra').addEventListener('click', () => {
 /* ---------- tienda ---------- */
 let PIN = null, actual = null, todas = [], enCurso = false, pinGuardadoProbado = false;
 $('pin-hint').hidden = !DEMO;
-async function validarPin(p) {
+// recordar = la dueña marcó "Recordar en este celular": el PIN se queda guardado hasta que toque Salir
+async function validarPin(p, recordar) {
   const r = await api('pin', { pin: p });
-  if (r.ok) { PIN = p; sesion.set('jireh_pin', p); }
+  if (r.ok) { PIN = p; sesion.set('jireh_pin', p); if (recordar) store.set('jireh_pin_fijo', p); actualizarVolver(); }
   return r;
 }
-function tiendaAbierta() { $('f-pin').hidden = true; $('s-main').hidden = false; showErr($('pin-err')); cargarLista(); cargarApartados(); cargarDeseosTienda(); }
+function tiendaAbierta() {
+  $('f-pin').hidden = true; $('s-main').hidden = false; showErr($('pin-err')); cargarLista(); cargarApartados(); cargarDeseosTienda();
+  const foco = { apartados: 's-ap-panel', deseos: 's-deseos-panel', clientas: 's-clientas-panel' }[tiendaFoco];
+  tiendaFoco = null;
+  if (foco) setTimeout(() => { $(foco).scrollIntoView({ behavior: 'smooth', block: 'start' }); if (foco === 's-clientas-panel') $('s-filter').focus({ preventScroll: true }); }, 60);
+}
 async function entrarTienda(p) {
   const r = await validarPin(p);
   if (r.ok) tiendaAbierta();
@@ -1183,16 +1275,17 @@ async function entrarTienda(p) {
 // El PIN se recuerda mientras la pestaña siga abierta, para no escribirlo en cada recarga (sirve igual para la tienda y el catálogo)
 async function recuperarPin() {
   if (PIN) return true;
-  const p = sesion.get('jireh_pin');
+  const p = sesion.get('jireh_pin') || store.get('jireh_pin_fijo');
   if (!p || pinGuardadoProbado) return false;
   pinGuardadoProbado = true;
   const r = await validarPin(p);
-  if (!r.ok && !r.red) sesion.del('jireh_pin');
+  if (!r.ok && !r.red) { sesion.del('jireh_pin'); store.del('jireh_pin_fijo'); }
   return !!r.ok;
 }
 function initTienda() { recuperarPin().then(ok => { if (ok) tiendaAbierta(); }); }
 function salirDuena() {
-  PIN = null; sesion.del('jireh_pin');
+  PIN = null; sesion.del('jireh_pin'); store.del('jireh_pin_fijo'); pinGuardadoProbado = true;
+  $('j-main').hidden = true; actualizarVolver();
   $('f-pin').hidden = false; $('s-main').hidden = true; $('s-client').hidden = true; actual = null;
   $('x-main').hidden = true; resumen = null;
 }
@@ -1930,6 +2023,64 @@ document.querySelectorAll('#x-casi, #x-aus').forEach(el => el.addEventListener('
   avisos.marcar(a.dataset.aviso);
   setTimeout(() => { if (a.closest('#x-aus')) renderAusentes(); else renderResumen(); }, 300);
 }));
+
+/* ---------- inicio de la dueña (#jefa) ---------- */
+// Una sola pantalla con botones a todo. Con el PIN puesto, arriba sale "‹ Inicio" en la caja, catálogo, resumen y cartel.
+function actualizarVolver() { $('ir-jefa').hidden = !PIN || vistaActual === 'jefa' || vistaActual === 'clienta'; }
+$('j-pin-hint').hidden = !DEMO;
+$('j-hoja').hidden = !CONFIG.HOJA_URL;
+if (CONFIG.HOJA_URL) $('j-hoja').href = CONFIG.HOJA_URL;
+$('j-k-premios-box').querySelector('.sub').textContent = `tienen ${CONFIG.META} sellos`;
+function saludo() {
+  const h = new Date().getHours();
+  $('j-titulo').textContent = h < 12 ? 'Buenos días, jefa' : h < 19 ? 'Buenas tardes, jefa' : 'Buenas noches, jefa';
+  const f = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('j-fecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
+}
+function initJefa() {
+  saludo();
+  recuperarPin().then(ok => {
+    $('j-pin').hidden = ok; $('j-main').hidden = !ok;
+    if (ok) cargarJefa(); else $('j-pin-in').focus();
+  });
+}
+async function cargarJefa() {
+  const [c, a, d] = await Promise.all([api('clientes', { pin: PIN }), api('apartados', { pin: PIN }), api('deseos', { pin: PIN })]);
+  if (c.ok) {
+    const xs = c.clientes || [], hoy = new Date().toISOString().slice(0, 10);
+    const premios = xs.filter(x => x.sellos >= (x.meta || CONFIG.META)).length;
+    const hoyN = xs.filter(x => String(x.ultima || '').slice(0, 10) === hoy).length;
+    $('j-k-clientas').textContent = xs.length;
+    $('j-k-clientas-s').textContent = hoyN ? `${hoyN} vinieron hoy` : ' ';
+    $('j-k-premios').textContent = premios;
+    $('j-k-premios-box').classList.toggle('alerta', premios > 0);
+  }
+  if (a.ok) {
+    const xs = a.apartados || [], saldo = xs.reduce((s, x) => s + (Number(x.saldo) || 0), 0);
+    const venc = xs.filter(x => vencido(x)).length;
+    $('j-k-aps').textContent = peso.format(saldo);
+    $('j-k-aps-s').textContent = xs.length ? `${xs.length} apartado${xs.length === 1 ? '' : 's'}${venc ? ` · ${venc} vencido${venc === 1 ? '' : 's'}` : ''}` : 'ninguno pendiente';
+    $('j-t-aps').hidden = !xs.length; $('j-t-aps').textContent = xs.length;
+  } else $('j-k-aps').textContent = '–';
+  if (d.ok) {
+    const xs = d.deseos || [], listos = xs.filter(w => w.listo).length;
+    $('j-k-deseos').textContent = listos;
+    $('j-k-deseos-s').textContent = xs.length ? `de ${xs.length} guardadas` : 'nadie ha guardado aún';
+    $('j-k-deseos-box').classList.toggle('alerta', listos > 0);
+    $('j-t-deseos').hidden = !listos; $('j-t-deseos').textContent = listos;
+  } else $('j-k-deseos').textContent = '–';
+}
+$('j-pin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('j-pin-btn'); if (btn.disabled) return;
+  btn.disabled = true;
+  const r = await validarPin($('j-pin-in').value.trim(), $('j-recordar').checked);
+  btn.disabled = false;
+  if (!r.ok) return showErr($('j-pin-err'), r.error || 'PIN incorrecto.');
+  $('j-pin-in').value = ''; showErr($('j-pin-err'));
+  $('j-pin').hidden = true; $('j-main').hidden = false; cargarJefa();
+});
+$('j-salir').addEventListener('click', () => { salirDuena(); $('j-pin').hidden = false; $('j-pin-in').focus(); });
 
 /* ---------- cartel ---------- */
 function renderCartel() {
