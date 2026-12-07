@@ -33,6 +33,20 @@ La dirección `/exec` no cambia, así que no hay que tocar la página.
 
 Para cambiar el % o los días del apartado: `APARTADO_PCT` / `APARTADO_DIAS` en `Catalogo.gs` **y** en `CONFIG` de `lealtad/index.html`.
 
+## Lista de deseos (diciembre 2026)
+
+Viene dentro del mismo `Catalogo.gs`. Para activarla: pega el `Catalogo.gs` nuevo encima del anterior y haz
+**Implementar > Gestionar implementaciones > lápiz > Nueva versión > Implementar** (no pide permisos nuevos).
+
+- **La clienta:** en el catálogo abre una prenda, toca **♡ Guardar en mi lista de deseos**, elige la talla que busca
+  (aunque hoy no la haya) y **Guardar y avisarme**. Necesita su tarjeta; si no tiene, la página la manda a crearla.
+  Ve sus prendas guardadas en su tarjeta y un corazón en el catálogo.
+- **La dueña:** en `#tienda`, panel **Lista de deseos**. Arriba en verde, **Ya puedes avisarles**: prendas a las que
+  ya les llegó la talla, volvieron a estar disponibles o bajaron de precio (precio de oferta menor al del día en que
+  la guardaron). **Avisar por WhatsApp** abre el chat con el mensaje listo y la quita de la lista.
+  Abajo, **Esperando**, con un resumen de lo que más piden (útil para resurtir tallas).
+- Todo se guarda en la pestaña nueva **Deseos** (se crea sola con el primer deseo).
+
 # Activar el Resumen de ventas y clientas (una sola vez, 3 minutos)
 
 La página `/lealtad/#resumen` (o desde `#tienda`, botón **Ver resumen de ventas y clientas**) muestra lo más vendido,

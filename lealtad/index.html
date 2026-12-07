@@ -306,6 +306,21 @@ textarea { resize: vertical; min-height: 72px; }
 .bar { height: 6px; border-radius: 99px; background: var(--blush); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--magenta); border-radius: 99px; transition: width .4s var(--ease); }
 
+/* lista de deseos */
+.heart { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.88); color: var(--magenta); font-size: 16px; line-height: 1; box-shadow: var(--shadow-1); }
+.deseo-box { border: 1px solid var(--hair); border-radius: var(--r-md); padding: 14px; display: flex; flex-direction: column; gap: 12px; background: color-mix(in srgb, var(--blush) 35%, var(--surface)); }
+.deseo-box[hidden] { display: none; }
+.wish { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; align-items: start; border: 1px solid var(--hair); border-radius: var(--r-md); padding: 10px; background: color-mix(in srgb, var(--paper) 60%, var(--surface)); }
+.wish.listo { border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.wish .mini-ph { grid-row: span 3; width: 56px; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: var(--blush); }
+.wish .mini-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wish .t { font-weight: 600; overflow-wrap: anywhere; }
+.wish .m { font-size: 13px; color: var(--muted); }
+.wish.listo .m { color: var(--ok); font-weight: 600; }
+.wish .row { gap: 8px; }
+.wish .row > * { flex: 1 1 110px; }
+.wish-grupo { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+
 /* resumen (#resumen): cifras grandes, listas con botón de WhatsApp */
 .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 @media (min-width: 720px) { .kpis { grid-template-columns: repeat(3, 1fr); gap: 14px; } }
@@ -407,6 +422,11 @@ textarea { resize: vertical; min-height: 72px; }
         </div>
       </div>
       <a class="btn ghost" href="#catalogo">Ver el catálogo</a>
+      <div class="panel" id="t-deseos" hidden>
+        <div class="client-head"><strong>Tu lista de deseos</strong><a class="link small" href="#catalogo">Agregar prendas</a></div>
+        <p class="note">Te avisamos por WhatsApp cuando llegue tu talla o baje de precio.</p>
+        <div class="stack sm" id="t-deseos-list"></div>
+      </div>
       <div class="panel" id="t-aps" hidden>
         <strong>Tus apartados</strong>
         <div class="stack sm" id="t-aps-list"></div>
@@ -473,6 +493,12 @@ textarea { resize: vertical; min-height: 72px; }
       <div class="panel">
         <div class="client-head"><h2>Apartados pendientes</h2><span class="note" id="s-ap-total"></span></div>
         <div class="list" id="s-ap-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="client-head"><h2>Lista de deseos</h2><span class="note" id="s-deseos-total"></span></div>
+        <p class="note">Prendas que tus clientas guardaron. Cuando llega su talla o le bajas el precio, aparecen arriba en verde para que les avises por WhatsApp.</p>
+        <div class="stack sm" id="s-deseos"></div>
       </div>
 
       <div class="panel">
@@ -619,6 +645,20 @@ textarea { resize: vertical; min-height: 72px; }
     </div>
     <p class="banner" id="d-agotado" hidden>Por ahora está agotado. Pregúntanos si vuelve a llegar.</p>
     <a class="btn wa" id="d-wa" target="_blank" rel="noopener">Lo quiero, pedir por WhatsApp</a>
+    <button class="btn ghost" type="button" id="d-deseo-btn">♡ Guardar en mi lista de deseos</button>
+    <div class="deseo-box" id="d-deseo" hidden>
+      <div class="stack sm" id="d-deseo-tallas-box">
+        <strong class="small">¿Qué talla buscas?</strong>
+        <div class="tallas" id="d-deseo-tallas" role="group" aria-label="Talla que buscas"></div>
+      </div>
+      <p class="note" id="d-deseo-nota">Te avisamos por WhatsApp cuando llegue tu talla o baje de precio.</p>
+      <p class="err" id="d-deseo-err" role="alert" hidden></p>
+      <button class="btn" type="button" id="d-deseo-ok">Guardar y avisarme</button>
+    </div>
+    <div class="deseo-box" id="d-deseo-sin" hidden>
+      <p class="small">Para guardar prendas en tu lista de deseos necesitas tu tarjeta de lealtad. Es gratis y tu primer sello es de regalo.</p>
+      <a class="btn" href="#" id="d-deseo-crear">Crear mi tarjeta</a>
+    </div>
     <button class="btn ghost" type="button" id="d-share">Compartir</button>
     <button class="btn ghost" type="button" id="d-editar" hidden>Editar este producto</button>
   </div>
@@ -860,6 +900,42 @@ const local = (() => {
       a.estado = 'cancelado'; save(db); return { ok: true, apartado: pubAp(a, true) };
     },
 
+    /* lista de deseos (misma lógica que Catalogo.gs) */
+    async guardarDeseo(p) {
+      const db = load(); const c = porId(db, p.id); if (!c) return { ok: false, error: 'Primero crea tu tarjeta para guardar prendas.' };
+      const d = p.deseo; const prod = (db.productos || []).find(x => x.id === d.producto && x.estado !== 'oculto');
+      if (!prod) return { ok: false, error: 'Esa prenda ya no está en el catálogo.' };
+      db.deseos = db.deseos || [];
+      let w = db.deseos.find(x => x.cliente === c.id && x.estado !== 'quitado' && (x.id === d.id || (x.producto === prod.id && x.talla === (d.talla || ''))));
+      if (w) w.color = d.color || '';
+      else {
+        w = { id: d.id, cliente: c.id, nombre: c.nombre, producto: prod.id, prenda: prod.nombre, talla: d.talla || '', color: d.color || '', precio: prod.oferta || prod.precio, habia: hayParaElla(prod, d.talla || ''), alta: new Date().toISOString(), estado: 'activo' };
+        db.deseos.push(w);
+      }
+      save(db); return { ok: true, deseo: pubDeseo(w, prod) };
+    },
+    async misDeseos(p) {
+      const db = load(); const c = porId(db, p.id); if (!c) return { ok: false, error: 'No encontramos esa tarjeta.' };
+      return { ok: true, deseos: (db.deseos || []).filter(w => w.cliente === c.id && w.estado !== 'quitado').map(w => pubDeseo(w, (db.productos || []).find(x => x.id === w.producto))) };
+    },
+    async quitarDeseo(p) {
+      const db = load(); const duena = p.pin === CONFIG.PIN_DEMO; const c = porId(db, p.id);
+      const w = (db.deseos || []).find(x => x.id === p.deseo);
+      if (w && (duena || (c && w.cliente === c.id))) { w.estado = 'quitado'; save(db); }
+      return { ok: true };
+    },
+    async deseos(p) {
+      const no = sinPermiso(p); if (no) return no;
+      const db = load();
+      return { ok: true, deseos: (db.deseos || []).filter(w => w.estado === 'activo').map(w => ({ ...pubDeseo(w, (db.productos || []).find(x => x.id === w.producto)), tel: (db.clientes.find(c => c.id === w.cliente) || {}).tel || '' })) };
+    },
+    async avisarDeseo(p) {
+      const no = sinPermiso(p); if (no) return no;
+      const db = load(); const w = (db.deseos || []).find(x => x.id === p.deseo);
+      if (w && w.estado === 'activo') { w.estado = 'avisado'; save(db); }
+      return { ok: true };
+    },
+
     /* resumen: en la demo solo hay tarjetas y apartados (sin pestaña Ventas) */
     async resumen(p) {
       const no = sinPermiso(p); if (no) return no;
@@ -888,6 +964,22 @@ function pubAp(a, conTel) {
   if (conTel) t.tel = a.tel;
   return t;
 }
+// Lista de deseos: ¿ya hay algo que avisarle a la clienta? (igual que en Catalogo.gs)
+function hayParaElla(prod, talla) {
+  return prod.estado === 'disponible' && (!talla || !prod.tallas.length || prod.tallas.some(t => t.toLowerCase() === talla.toLowerCase()));
+}
+function novedadDeseo(w, prod) {
+  if (!prod || prod.estado === 'oculto') return { listo: false, motivo: 'Ya no está en el catálogo' };
+  const ahora = prod.oferta || prod.precio;
+  if (!hayParaElla(prod, w.talla)) return { listo: false, motivo: prod.estado === 'agotado' ? 'Agotado' : 'Aún no hay talla ' + w.talla };
+  if (w.precio && ahora < w.precio) return { listo: true, motivo: `Bajó de $${w.precio} a $${ahora}` };
+  if (!w.habia) return { listo: true, motivo: w.talla ? 'Ya hay talla ' + w.talla : 'Ya está disponible' };
+  return { listo: false, motivo: 'Esperando que baje de precio' };
+}
+function pubDeseo(w, prod) {
+  const n = novedadDeseo(w, prod);
+  return { id: w.id, cliente: w.cliente, nombre: w.nombre, producto: w.producto, prenda: prod ? prod.nombre : w.prenda, talla: w.talla, color: w.color, precio: w.precio, precioAhora: prod ? (prod.oferta || prod.precio) : w.precio, foto: (prod && prod.fotos[0]) || '', alta: w.alta, estado: w.estado, listo: n.listo, motivo: n.motivo };
+}
 function validarApartado(d) {
   const total = Math.round(Number(d.total)), ant = Math.round(Number(d.anticipo));
   if (!String(d.prenda || '').trim()) return 'Escribe qué prenda se aparta.';
@@ -901,7 +993,7 @@ function validarApartado(d) {
 // Guardar productos, apartados y abonos sí se puede reintentar: cada uno lleva un código propio y el servidor no lo repite.
 const SIN_REINTENTO = ['sellar', 'canjear', 'cancelarApartado'];
 // El catálogo y los apartados viajan por POST (las fotos no caben en una dirección); los atiende Catalogo.gs
-const POR_POST = ['catalogo', 'subirFoto', 'guardarProducto', 'borrarProducto', 'apartados', 'misApartados', 'nuevoApartado', 'abonar', 'cancelarApartado', 'resumen'];
+const POR_POST = ['catalogo', 'subirFoto', 'guardarProducto', 'borrarProducto', 'apartados', 'misApartados', 'nuevoApartado', 'abonar', 'cancelarApartado', 'guardarDeseo', 'misDeseos', 'quitarDeseo', 'deseos', 'avisarDeseo', 'resumen'];
 async function api(action, params = {}) {
   if (DEMO) return local[action](params);
   const intentos = SIN_REINTENTO.includes(action) ? 1 : 3;
@@ -1014,7 +1106,7 @@ function copiaGuardada(id) {
 }
 async function cargarTarjeta(id) {
   const r = await api('tarjeta', { id });
-  if (r.ok) { mostrarTarjeta(r.tarjeta); cargarMisApartados(r.tarjeta.id); return true; }
+  if (r.ok) { mostrarTarjeta(r.tarjeta); cargarMisApartados(r.tarjeta.id); cargarMisDeseos(); return true; }
   if (r.red && miTarjeta) toast('Sin internet: mostramos tu tarjeta guardada. Toca «Actualizar» cuando tengas señal.', 5000);
   return r.red ? null : false;
 }
@@ -1025,7 +1117,7 @@ async function initClienta() {
   id = id || store.get('jireh_tarjeta');
   if (id) {
     const copia = copiaGuardada(id);
-    if (copia) { miTarjeta = copia; renderTarjeta(copia); }
+    if (copia) { miTarjeta = copia; renderTarjeta(copia); renderMisDeseos(); }
     const r = await cargarTarjeta(id);
     if (r || miTarjeta) return;
     if (r === null) {  // no hubo conexión: no mandar a registrarse otra vez, solo pedir que reintente
@@ -1069,7 +1161,7 @@ async function cargarMisApartados(id) {
   $('t-aps-list').innerHTML = xs.map(a => `<div class="ap${vencido(a) ? ' vencido' : ''}"><span class="t">${esc(a.prenda)}</span>${barra(a)}${numsAp(a)}<span class="note">${limiteTexto(a)}</span></div>`).join('');
 }
 $('t-otra').addEventListener('click', () => {
-  $('t-aps').hidden = true;
+  $('t-aps').hidden = true; $('t-deseos').hidden = true; misDeseos = []; store.del('jireh_deseos_copia');
   miTarjeta = null; ultimosSellos = null; store.del('jireh_tarjeta'); fijarEnlace(null);
   $('f-registro').reset(); $('c-tarjeta').hidden = true; $('c-registro').hidden = false; $('r-nombre').focus();
 });
@@ -1082,7 +1174,7 @@ async function validarPin(p) {
   if (r.ok) { PIN = p; sesion.set('jireh_pin', p); }
   return r;
 }
-function tiendaAbierta() { $('f-pin').hidden = true; $('s-main').hidden = false; showErr($('pin-err')); cargarLista(); cargarApartados(); }
+function tiendaAbierta() { $('f-pin').hidden = true; $('s-main').hidden = false; showErr($('pin-err')); cargarLista(); cargarApartados(); cargarDeseosTienda(); }
 async function entrarTienda(p) {
   const r = await validarPin(p);
   if (r.ok) tiendaAbierta();
@@ -1214,7 +1306,7 @@ $('s-scan').addEventListener('click', async () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (!$('v-clienta').hidden && miTarjeta) cargarTarjeta(miTarjeta.id);
-  if (!$('v-tienda').hidden && PIN) { cargarLista(); cargarApartados(); }
+  if (!$('v-tienda').hidden && PIN) { cargarLista(); cargarApartados(); cargarDeseosTienda(); }
   if (!$('v-catalogo').hidden) cargarCatalogo();
 });
 
@@ -1367,7 +1459,7 @@ const ordenar = (xs) => xs.sort((a, b) => (orden[a.estado] - orden[b.estado]) ||
 function initCatalogo() {
   if (!catCargado && !productos.length) { try { const c = JSON.parse(store.get('jireh_catalogo_copia')); if (Array.isArray(c)) productos = c; } catch {} }
   renderCatalogo();
-  recuperarPin().then(() => cargarCatalogo());
+  recuperarPin().then(() => { cargarCatalogo(); if (!PIN) cargarMisDeseos(); });
 }
 async function cargarCatalogo() {
   if (!productos.length) $('k-estado').textContent = 'Cargando catálogo…';
@@ -1387,7 +1479,8 @@ function abrirPendiente() {
 function cardHTML(p) {
   const badge = p.estado === 'oculto' ? '<span class="badge">Oculto</span>' : p.estado === 'agotado' ? '<span class="badge">Agotado</span>'
     : p.oferta ? `<span class="badge sale">-${Math.round(100 - 100 * p.oferta / p.precio)}%</span>` : '';
-  return `<button type="button" class="prod${p.estado !== 'disponible' ? ' off' : ''}" data-id="${esc(p.id)}"><span class="ph">${p.fotos[0] ? imgHTML(p.fotos[0], 500, p.nombre) : ''}${badge}</span><span class="n">${esc(p.nombre)}</span>${coloresHTML(p)}<span class="price">${precioHTML(p)}</span></button>`;
+  const heart = !PIN && misDeseos.some(w => w.producto === p.id) ? '<span class="heart" aria-label="En tu lista de deseos">♥</span>' : '';
+  return `<button type="button" class="prod${p.estado !== 'disponible' ? ' off' : ''}" data-id="${esc(p.id)}"><span class="ph">${p.fotos[0] ? imgHTML(p.fotos[0], 500, p.nombre) : ''}${badge}${heart}</span><span class="n">${esc(p.nombre)}</span>${coloresHTML(p)}<span class="price">${precioHTML(p)}</span></button>`;
 }
 // "3 colores: Negro, Beige, Rosa palo" debajo del nombre en la cuadrícula
 function coloresHTML(p) {
@@ -1441,7 +1534,7 @@ function abrirDetalle(p) {
   $('d-agotado').hidden = p.estado !== 'agotado';
   $('d-wa').textContent = p.estado === 'agotado' ? 'Preguntar por WhatsApp' : 'Lo quiero, pedir por WhatsApp';
   $('d-editar').hidden = !PIN;
-  actualizarWA();
+  actualizarWA(); prepararDeseo();
   $('d-prod').showModal(); $('d-carr').scrollLeft = 0;
 }
 function renderTallasDetalle() {
@@ -1481,6 +1574,146 @@ $('d-share').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { toast(url, 8000); }
 });
 $('d-editar').addEventListener('click', () => { $('d-prod').close(); abrirEditor(detalle); });
+
+/* ---------- lista de deseos ---------- */
+let misDeseos = [], deseoTalla = null, deseoNuevo = null, deseosTienda = [];
+try { const c = JSON.parse(store.get('jireh_deseos_copia')); if (Array.isArray(c)) misDeseos = c; } catch {}
+// Código de la tarjeta de esta clienta (aunque no haya abierto su tarjeta en esta visita)
+function miCodigo() {
+  if (miTarjeta) return miTarjeta.id;
+  try { const c = new URLSearchParams(location.search).get('c'); if (c) return c; } catch {}
+  return store.get('jireh_tarjeta');
+}
+async function cargarMisDeseos() {
+  const id = miCodigo(); if (!id) return;
+  const r = await api('misDeseos', { id });
+  if (!r.ok) return;
+  misDeseos = r.deseos; store.set('jireh_deseos_copia', JSON.stringify(misDeseos));
+  renderMisDeseos();
+  if (!$('v-catalogo').hidden) renderCatalogo();
+}
+const miniFoto = (w) => `<span class="mini-ph">${w.foto ? imgHTML(w.foto, 160, w.prenda) : ''}</span>`;
+const detalleDeseo = (w) => [w.talla && 'talla ' + w.talla, w.color].filter(Boolean).join(' · ');
+function renderMisDeseos() {
+  $('t-deseos').hidden = !misDeseos.length;
+  $('t-deseos-list').innerHTML = misDeseos.map(w => {
+    const m = w.estado === 'avisado' ? 'Ya te avisamos por WhatsApp' : w.listo ? '¡' + w.motivo + '! Pídela antes de que se acabe' : w.motivo === 'Esperando que baje de precio' ? 'Te avisamos si baja de precio' : w.motivo;
+    return `<div class="wish${w.listo ? ' listo' : ''}" data-w="${esc(w.id)}">${miniFoto(w)}
+      <span class="t">${esc(w.prenda)}</span>
+      <span class="m">${esc(detalleDeseo(w) ? detalleDeseo(w) + ' · ' : '')}${peso.format(w.precioAhora)}<br>${esc(m)}</span>
+      <div class="row"><a class="btn ghost sm" href="#catalogo/${esc(encodeURIComponent(w.producto))}">Ver prenda</a><button class="btn ghost sm" type="button" data-quitar>Quitar</button></div>
+    </div>`;
+  }).join('');
+}
+$('t-deseos-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-quitar]'); if (!b) return;
+  const id = b.closest('[data-w]').dataset.w; b.disabled = true;
+  const r = await api('quitarDeseo', { id: miCodigo(), deseo: id });
+  if (!r.ok) { b.disabled = false; return toast(r.error); }
+  misDeseos = misDeseos.filter(w => w.id !== id); store.set('jireh_deseos_copia', JSON.stringify(misDeseos)); renderMisDeseos(); toast('Quitada de tu lista');
+});
+
+// En el detalle de una prenda: botón para guardarla con la talla que busca
+function deseoDe(p) { return misDeseos.find(w => w.producto === p.id && w.estado !== 'quitado'); }
+function prepararDeseo() {
+  const p = detalle, ya = deseoDe(p);
+  $('d-deseo').hidden = true; $('d-deseo-sin').hidden = true; showErr($('d-deseo-err'));
+  $('d-deseo-btn').hidden = !!PIN || p.estado === 'oculto';
+  $('d-deseo-btn').textContent = ya ? `♥ En tu lista de deseos${ya.talla ? ' (talla ' + ya.talla + ')' : ''} · Quitar` : '♡ Guardar en mi lista de deseos';
+}
+function tallasDeseo(p) {
+  if (!p.tallas.length) return [];
+  // todas las tallas, aunque hoy no haya: justo para avisarle cuando llegue la suya
+  return [...new Set([...p.tallas, ...CONFIG.TALLAS.filter(t => t !== 'Unitalla' || p.tallas.includes('Unitalla'))])];
+}
+function renderTallasDeseo() {
+  const p = detalle;
+  $('d-deseo-tallas').innerHTML = tallasDeseo(p).map(t => `<button type="button" aria-pressed="${t === deseoTalla}">${esc(t)}${p.tallas.includes(t) || p.estado !== 'disponible' ? '' : ' <small class="muted">(no hay)</small>'}</button>`).join('');
+}
+$('d-deseo-btn').addEventListener('click', async () => {
+  const p = detalle, ya = deseoDe(p);
+  if (ya) {  // quitar de la lista
+    const b = $('d-deseo-btn'); b.disabled = true;
+    const r = await api('quitarDeseo', { id: miCodigo(), deseo: ya.id });
+    b.disabled = false;
+    if (!r.ok) return toast(r.error);
+    misDeseos = misDeseos.filter(w => w.id !== ya.id); store.set('jireh_deseos_copia', JSON.stringify(misDeseos));
+    prepararDeseo(); renderCatalogo(); renderMisDeseos(); toast('Quitada de tu lista de deseos');
+    return;
+  }
+  if (!miCodigo()) { $('d-deseo-sin').hidden = false; $('d-deseo-btn').hidden = true; $('d-deseo-sin').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+  deseoNuevo = codigo('W-');  // si se reintenta por mala señal no se duplica
+  deseoTalla = tallaSel;
+  $('d-deseo-tallas-box').hidden = !p.tallas.length; renderTallasDeseo();
+  $('d-deseo-btn').hidden = true; $('d-deseo').hidden = false;
+  $('d-deseo').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+$('d-deseo-tallas').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = tallasDeseo(detalle)[[...b.parentNode.children].indexOf(b)];
+  deseoTalla = deseoTalla === t ? null : t; renderTallasDeseo(); showErr($('d-deseo-err'));
+});
+$('d-deseo-ok').addEventListener('click', async () => {
+  const p = detalle;
+  if (p.tallas.length && !deseoTalla) return showErr($('d-deseo-err'), 'Elige la talla que buscas.');
+  const b = $('d-deseo-ok'); if (b.disabled) return; b.disabled = true; b.textContent = 'Guardando…';
+  const r = await api('guardarDeseo', { id: miCodigo(), deseo: { id: deseoNuevo, producto: p.id, talla: deseoTalla || '', color: colorSel || '' } });
+  b.disabled = false; b.textContent = 'Guardar y avisarme';
+  if (!r.ok) return showErr($('d-deseo-err'), r.error);
+  misDeseos = misDeseos.filter(w => w.id !== r.deseo.id).concat(r.deseo); store.set('jireh_deseos_copia', JSON.stringify(misDeseos));
+  prepararDeseo(); renderCatalogo(); renderMisDeseos();
+  toast(r.deseo.listo || hayParaElla(p, r.deseo.talla) ? '¡Guardada! Te avisamos si baja de precio.' : `¡Guardada! Te avisamos cuando llegue${r.deseo.talla ? ' tu talla ' + r.deseo.talla : ''}.`, 3500);
+});
+$('d-deseo-crear').addEventListener('click', (e) => { e.preventDefault(); $('d-prod').close(); location.hash = ''; window.scrollTo(0, 0); });
+
+// Tienda: deseos de todas las clientas, primero los que ya se pueden avisar
+function mensajeDeseo(w) {
+  const nombre = w.nombre.split(' ')[0];
+  const que = `*${w.prenda}*${w.talla ? ' en talla ' + w.talla : ''}${w.color ? ' (' + w.color + ')' : ''}`;
+  const nov = /^Bajó/.test(w.motivo) ? `ahora está en ${peso.format(w.precioAhora)} (antes ${peso.format(w.precio)}) 🎉` : w.listo ? 'ya la tenemos disponible 🎉' : `está en ${peso.format(w.precioAhora)}`;
+  return `Hola ${nombre}, te escribimos de Jireh shop 💜\nLa prenda que guardaste en tu lista de deseos, ${que}, ${nov}\n¿Te la apartamos?\n${enlaceProd(w.producto)}`;
+}
+async function cargarDeseosTienda() {
+  const r = await api('deseos', { pin: PIN });
+  if (!r.ok) { $('s-deseos').innerHTML = `<p class="note">${esc(r.error)}</p>`; $('s-deseos-total').textContent = ''; return; }
+  deseosTienda = r.deseos; renderDeseosTienda();
+}
+function wishTiendaHTML(w) {
+  const tel = String(w.tel || '').replace(/\D/g, '').slice(-10);
+  return `<div class="wish${w.listo ? ' listo' : ''}" data-w="${esc(w.id)}">${miniFoto(w)}
+    <span class="t">${esc(w.nombre)} · ${esc(w.prenda)}</span>
+    <span class="m">${esc(detalleDeseo(w) || 'sin talla')} · ${esc(w.motivo)}</span>
+    <div class="row">
+      ${tel ? `<a class="btn ${w.listo ? 'wa' : 'ghost'} sm" target="_blank" rel="noopener" data-avisar href="${esc(waLink('52' + tel, mensajeDeseo(w)))}">Avisar por WhatsApp</a>` : '<span class="note">Sin teléfono</span>'}
+      <button class="btn ghost sm" type="button" data-quitar>Quitar</button>
+    </div></div>`;
+}
+function renderDeseosTienda() {
+  const listos = deseosTienda.filter(w => w.listo), espera = deseosTienda.filter(w => !w.listo);
+  $('s-deseos-total').textContent = listos.length ? `${listos.length} para avisar` : deseosTienda.length ? `${deseosTienda.length} guardadas` : '';
+  if (!deseosTienda.length) { $('s-deseos').innerHTML = '<p class="note">Todavía nadie ha guardado prendas. Las clientas lo hacen desde el catálogo con «Guardar en mi lista de deseos».</p>'; return; }
+  // resumen de lo que más piden: sirve para saber qué tallas resurtir
+  const cuenta = {};
+  espera.forEach(w => { const k = w.prenda + (w.talla ? ' talla ' + w.talla : ''); cuenta[k] = (cuenta[k] || 0) + 1; });
+  const top = Object.entries(cuenta).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('s-deseos').innerHTML =
+    (listos.length ? `<span class="wish-grupo">Ya puedes avisarles</span>${listos.map(wishTiendaHTML).join('')}` : '') +
+    (top.length ? `<p class="note"><strong>Lo que más esperan:</strong> ${top.map(([k, n]) => `${esc(k)} (${n})`).join(', ')}</p>` : '') +
+    (espera.length ? `<span class="wish-grupo">Esperando</span>${espera.map(wishTiendaHTML).join('')}` : '');
+}
+$('s-deseos').addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-avisar]'), q = e.target.closest('button[data-quitar]');
+  if (!a && !q) return;
+  const id = e.target.closest('[data-w]').dataset.w;
+  if (a) {  // el enlace abre WhatsApp; aquí solo se marca como avisada
+    api('avisarDeseo', { pin: PIN, deseo: id }).then(r => { if (r.ok) { deseosTienda = deseosTienda.filter(w => w.id !== id); renderDeseosTienda(); } });
+    return;
+  }
+  q.disabled = true;
+  const r = await api('quitarDeseo', { pin: PIN, deseo: id });
+  if (!r.ok) { q.disabled = false; return toast(r.error); }
+  deseosTienda = deseosTienda.filter(w => w.id !== id); renderDeseosTienda(); toast('Quitada de la lista');
+});
 
 // Editor de prenda (dueña)
 let edit = null, edFotos = [], edTallas = [], borrarT;

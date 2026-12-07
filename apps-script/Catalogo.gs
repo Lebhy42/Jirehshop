@@ -10,6 +10,7 @@
  *  - Las fotos en una carpeta de Google Drive ("Catálogo Jireh shop (fotos)"), visibles con el enlace.
  *  - Los productos en la pestaña "Catalogo".
  *  - Los apartados en "Apartados" y cada abono en "Abonos".
+ *  - La lista de deseos de las clientas en "Deseos".
  * Y arma el Resumen de la dueña (#resumen) leyendo Clientes, Movimientos, Ventas, Apartados y Abonos (no escribe nada).
  *
  * Después de pegarlo: Implementar > Gestionar implementaciones > (lápiz) > Versión: Nueva versión > Implementar.
@@ -26,6 +27,9 @@ const CARPETA_FOTOS = 'Catálogo Jireh shop (fotos)';
 const COLS_CAT = ['id', 'nombre', 'categoria', 'precio', 'oferta', 'tallas', 'fotos', 'descripcion', 'estado', 'alta', 'actualizado', 'colores'];
 const COLS_AP = ['id', 'cliente', 'nombre', 'tel', 'prenda', 'total', 'pagado', 'alta', 'limite', 'estado', 'actualizado'];
 const COLS_ABONO = ['fecha', 'abono', 'apartado', 'cliente', 'nombre', 'monto', 'saldo'];
+const HOJA_DESEOS = 'Deseos';
+const COLS_DESEO = ['id', 'cliente', 'nombre', 'producto', 'prenda', 'talla', 'color', 'precio', 'habia', 'alta', 'estado', 'actualizado'];
+const MAX_DESEOS = 30;      // deseos activos por clienta
 const ESTADOS = ['disponible', 'agotado', 'oculto'];
 const MAX_FOTO = 3 * 1024 * 1024;
 
@@ -205,9 +209,123 @@ const ACCIONES_CATALOGO = {
       return { ok: true, apartado: pubAp(conAbonos([a])[0], true) };
     });
   },
+
+  /* ---------- lista de deseos ---------- */
+  // La clienta (con su tarjeta) guarda una prenda con la talla que busca; se recuerda el precio de ese día
+  guardarDeseo(p) {
+    const c = tarjetaDe(p.id);
+    if (!c) return { ok: false, error: 'Primero crea tu tarjeta para guardar prendas.' };
+    const d = p.deseo || {};
+    const id = String(d.id || '');
+    if (!/^W-[A-Z0-9]{4,12}$/.test(id)) return { ok: false, error: 'Deseo no válido.' };
+    const prod = leerCatalogo().find(x => x.id === String(d.producto || '') && x.estado !== 'oculto');
+    if (!prod) return { ok: false, error: 'Esa prenda ya no está en el catálogo.' };
+    const talla = texto(d.talla, 12), color = texto(d.color, 25);
+    return candadoCat(() => {
+      const mios = leerDeseos().filter(w => w.cliente === c.id && w.estado !== 'quitado');
+      // la misma prenda en la misma talla no se repite: solo se actualiza
+      const ya = mios.find(w => w.id === id || (w.producto === prod.id && w.talla === talla));
+      if (ya) {
+        if (ya.color !== color) { ya.color = color; guardarDeseoFila(ya); }
+        return { ok: true, deseo: pubDeseo(ya, prod) };
+      }
+      if (mios.filter(w => w.estado === 'activo').length >= MAX_DESEOS) return { ok: false, error: 'Ya tienes ' + MAX_DESEOS + ' prendas en tu lista. Quita alguna para agregar otra.' };
+      const ahora = new Date().toISOString();
+      const w = {
+        id, cliente: c.id, nombre: c.nombre, producto: prod.id, prenda: prod.nombre, talla, color,
+        precio: prod.oferta || prod.precio, habia: hayParaElla(prod, talla) ? 'si' : 'no',
+        alta: ahora, estado: 'activo', actualizado: ahora,
+      };
+      hoja2(HOJA_DESEOS, COLS_DESEO).appendRow(COLS_DESEO.map(k => celda(w[k])));
+      return { ok: true, deseo: pubDeseo(w, prod) };
+    });
+  },
+
+  // Para la tarjeta y el catálogo de la clienta: sus prendas guardadas y si ya hay novedad
+  misDeseos(p) {
+    const c = tarjetaDe(p.id);
+    if (!c) return { ok: false, error: 'No encontramos esa tarjeta.' };
+    const cat = leerCatalogo();
+    const xs = leerDeseos().filter(w => w.cliente === c.id && w.estado !== 'quitado');
+    return { ok: true, deseos: xs.map(w => pubDeseo(w, cat.find(x => x.id === w.producto))) };
+  },
+
+  // La clienta quita una prenda de su lista (con su tarjeta), o la dueña (con el PIN)
+  quitarDeseo(p) {
+    const duena = p.pin ? pinCatalogo(p.pin) : false;
+    const c = duena ? null : tarjetaDe(p.id);
+    if (!duena && !c) return { ok: false, error: 'No encontramos esa tarjeta.' };
+    return candadoCat(() => {
+      const w = leerDeseos().find(x => x.id === String(p.deseo || ''));
+      if (!w || (!duena && w.cliente !== c.id)) return { ok: true };
+      w.estado = 'quitado';
+      guardarDeseoFila(w);
+      return { ok: true };
+    });
+  },
+
+  // Para la dueña: todos los deseos activos, con el WhatsApp de la clienta y si ya se le puede avisar
+  deseos(p) {
+    if (!pinCatalogo(p.pin)) return SIN_PIN;
+    const rc = llamarCodigo({ action: 'clientes', pin: String(p.pin) });
+    const tels = {};
+    (rc.ok && rc.clientes || []).forEach(x => { tels[x.id] = String(x.tel || '').replace(/\D/g, ''); });
+    const cat = leerCatalogo();
+    const xs = leerDeseos().filter(w => w.estado === 'activo');
+    return { ok: true, deseos: xs.map(w => { const t = pubDeseo(w, cat.find(x => x.id === w.producto)); t.tel = tels[w.cliente] || ''; return t; }) };
+  },
+
+  // La dueña ya le mandó el aviso por WhatsApp: sale de su lista (la clienta lo sigue viendo en la suya)
+  avisarDeseo(p) {
+    if (!pinCatalogo(p.pin)) return SIN_PIN;
+    return candadoCat(() => {
+      const w = leerDeseos().find(x => x.id === String(p.deseo || ''));
+      if (!w) return { ok: false, error: 'No encontramos ese deseo.' };
+      if (w.estado === 'activo') { w.estado = 'avisado'; guardarDeseoFila(w); }
+      return { ok: true };
+    });
+  },
 };
 
 /* ---------- ayudantes ---------- */
+function tarjetaDe(id) {
+  const r = llamarCodigo({ action: 'tarjeta', id: String(id || '') });
+  return r.ok && r.tarjeta ? r.tarjeta : null;
+}
+function leerDeseos() {
+  return filas(HOJA_DESEOS, COLS_DESEO).filter(x => x.id).map(x => ({
+    fila: x.fila, id: String(x.id), cliente: String(x.cliente), nombre: String(x.nombre), producto: String(x.producto),
+    prenda: String(x.prenda), talla: String(x.talla || ''), color: String(x.color || ''), precio: Number(x.precio) || 0,
+    habia: String(x.habia) === 'si', alta: String(x.alta || ''), estado: String(x.estado || 'activo'),
+  }));
+}
+function guardarDeseoFila(w) {
+  const h = hoja2(HOJA_DESEOS, COLS_DESEO);
+  h.getRange(w.fila, COLS_DESEO.indexOf('color') + 1).setValue(celda(w.color));
+  h.getRange(w.fila, COLS_DESEO.indexOf('estado') + 1, 1, 2).setValues([[w.estado, new Date().toISOString()]]);
+}
+// ¿Se le puede vender hoy? (disponible y, si pidió talla, con esa talla)
+function hayParaElla(prod, talla) {
+  return prod.estado === 'disponible' && (!talla || !prod.tallas.length || prod.tallas.some(t => t.toLowerCase() === talla.toLowerCase()));
+}
+// Novedad para avisarle: bajó de precio, o llegó su talla / volvió a estar disponible
+function novedadDeseo(w, prod) {
+  if (!prod || prod.estado === 'oculto') return { listo: false, motivo: 'Ya no está en el catálogo' };
+  const ahora = prod.oferta || prod.precio;
+  const hay = hayParaElla(prod, w.talla);
+  if (!hay) return { listo: false, motivo: prod.estado === 'agotado' ? 'Agotado' : 'Aún no hay talla ' + w.talla };
+  if (w.precio && ahora < w.precio) return { listo: true, motivo: 'Bajó de $' + w.precio + ' a $' + ahora };
+  if (!w.habia) return { listo: true, motivo: w.talla ? 'Ya hay talla ' + w.talla : 'Ya está disponible' };
+  return { listo: false, motivo: 'Esperando que baje de precio' };
+}
+function pubDeseo(w, prod) {
+  const n = novedadDeseo(w, prod);
+  return {
+    id: w.id, cliente: w.cliente, nombre: w.nombre, producto: w.producto, prenda: prod ? prod.nombre : w.prenda,
+    talla: w.talla, color: w.color, precio: w.precio, precioAhora: prod ? (prod.oferta || prod.precio) : w.precio,
+    foto: prod && prod.fotos[0] || '', alta: w.alta, estado: w.estado, listo: n.listo, motivo: n.motivo,
+  };
+}
 // Usa el mismo PIN que Código.gs: se lo pregunta a su doGet con la acción 'pin', igual que la página
 function pinCatalogo(pin) {
   pin = String(pin || '');
