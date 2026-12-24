@@ -857,6 +857,7 @@ textarea { resize: vertical; min-height: 72px; }
     </label>
     <button class="link" type="button" id="an-rehacer" hidden>Volver a armar el mensaje con las prendas elegidas</button>
     <a class="btn wa" id="an-wa" href="#" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    <button class="btn ghost" type="button" id="an-copiar">Copiar mensaje</button>
     <button class="btn ghost" type="button" id="an-fotos" hidden>Mandar con fotos de las prendas</button>
     <p class="note">Ojo: la lista de difusión solo les llega a las clientas que tienen guardado el número de la tienda en sus contactos.</p>
   </div>
@@ -2146,6 +2147,7 @@ $('j-salir').addEventListener('click', () => { salirDuena(); $('j-pin').hidden =
 
 /* ---------- anunciar novedades (lista de difusión de WhatsApp) ---------- */
 // Un enlace no puede abrir una lista de difusión directo: se abre WhatsApp con el mensaje escrito y la dueña elige su lista.
+// Si su lista no sale ahí (pasa en iPhone), copia el mensaje y lo pega en la lista.
 let anEditado = false;
 const anDisponibles = () => productos.filter(p => p.estado === 'disponible')
   .sort((a, b) => String(b.alta || '').localeCompare(String(a.alta || ''))).slice(0, 12);
@@ -2185,6 +2187,16 @@ $('an-lista').addEventListener('change', anActualizar);
 $('an-texto').addEventListener('input', () => { anEditado = true; anActualizar(); });
 $('an-rehacer').addEventListener('click', () => { anEditado = false; anActualizar(); });
 $('an-wa').addEventListener('click', (e) => { if (!$('an-texto').value.trim()) { e.preventDefault(); toast('Escribe el mensaje primero'); } });
+// Copiar: para pegarlo a mano en la lista de difusión
+$('an-copiar').addEventListener('click', async () => {
+  const texto = $('an-texto').value.trim();
+  if (!texto) return toast('Escribe el mensaje primero');
+  let ok = true;
+  try { await navigator.clipboard.writeText(texto); } catch {
+    const t = $('an-texto'); t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { ok = false; }
+  }
+  toast(ok ? 'Mensaje copiado. Pégalo en tu lista de difusión.' : 'No se pudo copiar. Mantén el dedo sobre el mensaje, toca Seleccionar todo y Copiar.', ok ? 3000 : 6000);
+});
 // Con fotos: se abre el menú Compartir del celular con las fotos y el mensaje; ahí elige WhatsApp y su lista
 $('an-fotos').addEventListener('click', async () => {
   const b = $('an-fotos'); if (b.disabled) return;
