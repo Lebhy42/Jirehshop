@@ -379,6 +379,7 @@ textarea { resize: vertical; min-height: 72px; }
 .an-item .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .an-item .n { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .an-item .n small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
+.an-pasos { margin: -4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
 #an-texto { min-height: 190px; font: inherit; line-height: 1.4; resize: vertical; }
 .recordar { flex-direction: row; align-items: center; gap: 10px; font-weight: 400; font-size: 15px; }
 .recordar input { width: 20px; height: 20px; margin: 0; accent-color: var(--plum); flex: none; }
@@ -844,7 +845,7 @@ textarea { resize: vertical; min-height: 72px; }
 <dialog class="sheet" id="d-anuncio" aria-labelledby="an-titulo">
   <div class="sheet-body">
     <div class="sheet-top"><h2 id="an-titulo">Anunciar novedades</h2><button class="x" type="button" data-cerrar aria-label="Cerrar">×</button></div>
-    <p class="note">Elige las prendas, revisa el mensaje y toca el botón verde. En WhatsApp elige tu <strong>lista de difusión</strong> y toca Enviar.</p>
+    <p class="note">Elige las prendas y revisa el mensaje. Luego toca el botón verde y pégalo en tu <strong>lista de difusión</strong>.</p>
     <div class="stack sm">
       <strong class="small">Prendas que quieres anunciar</strong>
       <div class="an-lista" id="an-lista"><p class="note">Cargando catálogo…</p></div>
@@ -853,8 +854,14 @@ textarea { resize: vertical; min-height: 72px; }
       <textarea id="an-texto" maxlength="3000"></textarea>
     </label>
     <button class="link" type="button" id="an-rehacer" hidden>Volver a armar el mensaje con las prendas elegidas</button>
-    <a class="btn wa" id="an-wa" href="#" target="_blank" rel="noopener">Abrir WhatsApp</a>
-    <button class="btn ghost" type="button" id="an-fotos" hidden>Mandar con fotos de las prendas</button>
+    <button class="btn wa" type="button" id="an-copiar">Copiar mensaje y abrir WhatsApp</button>
+    <ol class="an-pasos small">
+      <li>En WhatsApp, en <strong>Chats</strong>, toca <strong>Listas de difusión</strong> (arriba) y abre tu lista.</li>
+      <li>Mantén el dedo en el cuadro de escribir y toca <strong>Pegar</strong>.</li>
+      <li>Si quieres fotos, toca el <strong>+</strong> y elígelas de tu galería. Luego toca Enviar.</li>
+    </ol>
+    <button class="btn ghost" type="button" id="an-fotos" hidden>Guardar las fotos de las prendas en mi celular</button>
+    <a class="btn ghost" id="an-wa" href="#" target="_blank" rel="noopener">Mandar a un grupo o contacto</a>
     <p class="note">Ojo: la lista de difusión solo les llega a las clientas que tienen guardado el número de la tienda en sus contactos.</p>
   </div>
 </dialog>
@@ -2112,7 +2119,7 @@ $('j-pin').addEventListener('submit', async (e) => {
 $('j-salir').addEventListener('click', () => { salirDuena(); $('j-pin').hidden = false; $('j-pin-in').focus(); });
 
 /* ---------- anunciar novedades (lista de difusión de WhatsApp) ---------- */
-// Un enlace no puede abrir una lista de difusión directo: se abre WhatsApp con el mensaje escrito y la dueña elige su lista.
+// Un enlace no puede abrir una lista de difusión: se copia el mensaje, se abre WhatsApp y la dueña lo pega en su lista.
 let anEditado = false;
 const anDisponibles = () => productos.filter(p => p.estado === 'disponible')
   .sort((a, b) => String(b.alta || '').localeCompare(String(a.alta || ''))).slice(0, 12);
@@ -2152,11 +2159,22 @@ $('an-lista').addEventListener('change', anActualizar);
 $('an-texto').addEventListener('input', () => { anEditado = true; anActualizar(); });
 $('an-rehacer').addEventListener('click', () => { anEditado = false; anActualizar(); });
 $('an-wa').addEventListener('click', (e) => { if (!$('an-texto').value.trim()) { e.preventDefault(); toast('Escribe el mensaje primero'); } });
-// Con fotos: se abre el menú Compartir del celular con las fotos y el mensaje; ahí elige WhatsApp y su lista
+// Copia el mensaje y abre WhatsApp: un enlace no puede abrir la lista de difusión, así que ella la abre y pega
+$('an-copiar').addEventListener('click', async () => {
+  const texto = $('an-texto').value.trim();
+  if (!texto) return toast('Escribe el mensaje primero');
+  let ok = true;
+  try { await navigator.clipboard.writeText(texto); } catch {
+    const t = $('an-texto'); t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { ok = false; }
+  }
+  if (!ok) return toast('No se pudo copiar. Mantén el dedo sobre el mensaje, toca Seleccionar todo y Copiar.', 6000);
+  toast('Mensaje copiado. Abre tu lista de difusión y pégalo.', 5000);
+  setTimeout(() => { location.href = 'whatsapp://'; }, 700);
+});
+// Fotos: abre el menú Compartir solo con las fotos para que elija "Guardar imágenes"; luego las adjunta en la lista
 $('an-fotos').addEventListener('click', async () => {
   const b = $('an-fotos'); if (b.disabled) return;
   b.disabled = true; b.textContent = 'Preparando fotos…';
-  const texto = $('an-texto').value.trim();
   try {
     const files = (await Promise.all(anElegidas().filter(p => p.fotos[0]).slice(0, 6).map(async (p, i) => {
       try {
@@ -2164,12 +2182,11 @@ $('an-fotos').addEventListener('click', async () => {
         const bl = await r.blob(); return new File([bl], `jirehshop-${i + 1}.jpg`, { type: bl.type || 'image/jpeg' });
       } catch { return null; }
     }))).filter(Boolean);
-    if (files.length && navigator.canShare({ files, text: texto })) await navigator.share({ files, text: texto });
-    else { toast('No se pudieron preparar las fotos. Te abro WhatsApp solo con el mensaje.', 4000); window.open(waLink('', texto), '_blank', 'noopener'); }
-  } catch (e) { if (e.name !== 'AbortError') window.open(waLink('', texto), '_blank', 'noopener'); }
-  b.disabled = false; b.textContent = 'Mandar con fotos de las prendas';
+    if (files.length && navigator.canShare({ files })) { await navigator.share({ files }); toast('Si tocaste “Guardar imágenes”, ya están en tu galería.', 4000); }
+    else toast('No se pudieron preparar las fotos. Puedes guardarlas desde el catálogo.', 5000);
+  } catch (e) { if (e.name !== 'AbortError') toast('No se pudieron preparar las fotos.', 4000); }
+  b.disabled = false; b.textContent = 'Guardar las fotos de las prendas en mi celular';
 });
-
 /* ---------- cartel ---------- */
 function renderCartel() {
   qr($('p-qr'), APP_URL, 220);
