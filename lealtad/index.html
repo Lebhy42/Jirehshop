@@ -306,8 +306,41 @@ textarea { resize: vertical; min-height: 72px; }
 .bar { height: 6px; border-radius: 99px; background: var(--blush); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--magenta); border-radius: 99px; transition: width .4s var(--ease); }
 
+/* me gusta (corazón en cada foto) y cifras de visitas para la dueña */
+.prod-w { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.like { all: unset; cursor: pointer; position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.9); color: #5B4A66; box-shadow: var(--shadow-1); -webkit-tap-highlight-color: transparent; transition: transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.like::after { content: ""; position: absolute; inset: -6px; } /* área táctil de 46px */
+.like svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; }
+.like[aria-pressed="true"] { color: #C2308F; }
+.like[aria-pressed="true"] svg { fill: currentColor; }
+.like:active { transform: scale(.88); }
+.like:focus-visible { box-shadow: var(--ring); }
+.like.pop { animation: like-pop .35s var(--ease); }
+@keyframes like-pop { 40% { transform: scale(1.25); } }
+.like.grande { position: relative; top: auto; right: auto; flex: none; width: 46px; height: 46px; background: var(--fill); }
+.like.grande svg { width: 23px; height: 23px; }
+.btn.pop-aviso { border-color: var(--magenta); background: color-mix(in srgb, var(--blush) 60%, var(--surface)); animation: like-pop .4s var(--ease); }
+.d-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.prod .st { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.serie { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 96px; }
+.serie div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.serie i { display: block; width: 100%; max-width: 34px; min-height: 3px; border-radius: 6px 6px 3px 3px; background: var(--rose); }
+.serie .hoy i { background: var(--magenta); }
+.serie b { font-size: 12px; color: var(--ink); font-weight: 600; }
+.vrow { display: grid; grid-template-columns: 40px 1fr auto; gap: 2px 12px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--hair); }
+.vrow:last-child { border-bottom-color: transparent; }
+.vrow .mini-ph { grid-row: span 2; width: 40px; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--blush); }
+.vrow .mini-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrow .n { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.vrow .t { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; grid-column: 2; }
+.vrow .s { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-weight: 600; color: var(--plum); font-variant-numeric: tabular-nums; }
+.kpis.tres { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kpis.tres .kpi { padding: 12px; }
+.kpis.tres .kpi b { font-size: 24px; }
+.dos { display: grid; gap: 16px; }
+@media (min-width: 720px) { .dos { grid-template-columns: 1fr 1fr; gap: 24px; } }
+
 /* lista de deseos */
-.heart { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.88); color: var(--magenta); font-size: 16px; line-height: 1; box-shadow: var(--shadow-1); }
 .deseo-box { border: 1px solid var(--hair); border-radius: var(--r-md); padding: 14px; display: flex; flex-direction: column; gap: 12px; background: color-mix(in srgb, var(--blush) 35%, var(--surface)); }
 .deseo-box[hidden] { display: none; }
 .wish { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; align-items: start; border: 1px solid var(--hair); border-radius: var(--r-md); padding: 10px; background: color-mix(in srgb, var(--paper) 60%, var(--surface)); }
@@ -445,6 +478,15 @@ textarea { resize: vertical; min-height: 72px; }
         <a class="kpi" href="#tienda/clientas" id="j-k-premios-box"><span class="k">Premio listo</span><b id="j-k-premios">–</b><span class="sub">tienen 5 sellos</span></a>
         <a class="kpi" href="#tienda/apartados" id="j-k-aps-box"><span class="k">Apartados por cobrar</span><b id="j-k-aps">–</b><span class="sub" id="j-k-aps-s">&nbsp;</span></a>
         <a class="kpi" href="#tienda/deseos" id="j-k-deseos-box"><span class="k">Para avisar</span><b id="j-k-deseos">–</b><span class="sub" id="j-k-deseos-s">lista de deseos</span></a>
+      </div>
+      <div class="panel" id="j-vis">
+        <div class="client-head"><h2>Tu catálogo</h2><a class="link small" href="#resumen/catalogo">Ver todo</a></div>
+        <div class="kpis tres" id="j-vis-kpis"></div>
+        <p class="note" id="j-vis-nota"></p>
+        <div class="dos" id="j-vis-listas" hidden>
+          <div class="stack sm"><strong>Lo más visto esta semana</strong><div id="j-vis-vistas"></div></div>
+          <div class="stack sm"><strong>Lo que más les gusta ♥</strong><div id="j-vis-likes"></div></div>
+        </div>
       </div>
       <div class="tiles">
         <a class="tile main" href="#tienda"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2"/></svg></span><div class="stack sm" style="gap:2px"><strong>Poner sellos</strong><span class="d">Escanea la tarjeta de la clienta o busca su teléfono</span></div></a>
@@ -640,6 +682,17 @@ textarea { resize: vertical; min-height: 72px; }
         <div class="rlist" id="x-mv"></div>
       </div>
 
+      <div class="panel" id="x-vis-panel">
+        <div class="client-head"><h2>Visitas y me gusta del catálogo</h2><span class="note" id="x-vis-n"></span></div>
+        <div class="kpis tres" id="x-vis-kpis"></div>
+        <div class="stack sm"><strong class="small">Personas que entraron, últimos 7 días</strong><div class="serie" id="x-vis-serie"></div></div>
+        <p class="note">Cada celular cuenta una vez al día, así que son personas distintas. Tus propias visitas no se cuentan. Solo tú ves estos números.</p>
+        <div class="dos">
+          <div class="stack sm"><strong>Lo más visto</strong><div id="x-vis-vistas"></div></div>
+          <div class="stack sm"><strong>Lo que más les gusta ♥</strong><div id="x-vis-likes"></div></div>
+        </div>
+      </div>
+
       <div class="panel">
         <h2>Clientas que más compran</h2>
         <p class="note">Por lo que gastaron (pestaña Ventas de la hoja) y por sus sellos: cada sello es una compra de $400 o más.</p>
@@ -720,9 +773,12 @@ textarea { resize: vertical; min-height: 72px; }
     <div class="sheet-top"><span class="eyebrow" id="d-cat"></span><button class="x" type="button" data-cerrar aria-label="Cerrar">×</button></div>
     <div class="carr" id="d-carr"></div>
     <p class="carr-n" id="d-carr-n" hidden></p>
-    <div class="stack sm">
-      <h2 id="d-nombre"></h2>
-      <span class="price" id="d-precio" style="font-size:20px"></span>
+    <div class="d-cab">
+      <div class="stack sm" style="min-width:0">
+        <h2 id="d-nombre"></h2>
+        <span class="price" id="d-precio" style="font-size:20px"></span>
+      </div>
+      <button class="like grande" type="button" id="d-like" aria-pressed="false" aria-label="Me gusta"></button>
     </div>
     <p id="d-desc" class="muted"></p>
     <div class="stack sm" id="d-tallas-box">
@@ -735,7 +791,7 @@ textarea { resize: vertical; min-height: 72px; }
     </div>
     <p class="banner" id="d-agotado" hidden>Por ahora está agotado. Pregúntanos si vuelve a llegar.</p>
     <a class="btn wa" id="d-wa" target="_blank" rel="noopener">Lo quiero, pedir por WhatsApp</a>
-    <button class="btn ghost" type="button" id="d-deseo-btn">♡ Guardar en mi lista de deseos</button>
+    <button class="btn ghost" type="button" id="d-deseo-btn">🔔 Avísame cuando llegue mi talla</button>
     <div class="deseo-box" id="d-deseo" hidden>
       <div class="stack sm" id="d-deseo-tallas-box">
         <strong class="small">¿Qué talla buscas?</strong>
@@ -746,7 +802,7 @@ textarea { resize: vertical; min-height: 72px; }
       <button class="btn" type="button" id="d-deseo-ok">Guardar y avisarme</button>
     </div>
     <div class="deseo-box" id="d-deseo-sin" hidden>
-      <p class="small">Para guardar prendas en tu lista de deseos necesitas tu tarjeta de lealtad. Es gratis y tu primer sello es de regalo.</p>
+      <p class="small">Para avisarte por WhatsApp necesitamos tu tarjeta de lealtad. Es gratis y tu primer sello es de regalo.</p>
       <a class="btn" href="#" id="d-deseo-crear">Crear mi tarjeta</a>
     </div>
     <button class="btn ghost" type="button" id="d-share">Compartir</button>
@@ -1070,6 +1126,26 @@ const local = (() => {
       return { ok: true };
     },
 
+    /* visitas y me gusta (igual que Catalogo.gs: una fila por día y prenda) */
+    async visita(p) {
+      const db = load(); db.visitas = db.visitas || [];
+      let id = 'catalogo', prenda = '(entró al catálogo)';
+      if (p.tipo !== 'catalogo') {
+        const prod = (db.productos || []).find(x => x.id === p.producto && x.estado !== 'oculto'); if (!prod) return { ok: true };
+        id = prod.id; prenda = prod.nombre;
+      }
+      const dia = diaLocal(), v = db.visitas.find(x => x.fecha === dia && x.producto === id) || (db.visitas.push({ fecha: dia, producto: id, prenda, vistas: 0, likes: 0 }), db.visitas[db.visitas.length - 1]);
+      if (p.tipo === 'catalogo' || p.tipo === 'vista') v.vistas++;
+      if (p.tipo === 'like') v.likes++;
+      if (p.tipo === 'nolike') v.likes--;
+      save(db); return { ok: true };
+    },
+    async estadisticas(p) {
+      const no = sinPermiso(p); if (no) return no;
+      const db = load();
+      return estadisticasDe(db.visitas || [], (db.productos || []).map(x => ({ ...x, fotos: x.fotos || [] })), Number(p.dias) || 0, diaLocal());
+    },
+
     /* resumen: en la demo solo hay tarjetas y apartados (sin pestaña Ventas) */
     async resumen(p) {
       const no = sinPermiso(p); if (no) return no;
@@ -1098,6 +1174,31 @@ function pubAp(a, conTel) {
   if (conTel) t.tel = a.tel;
   return t;
 }
+// Visitas del catálogo: misma cuenta que estadisticasDe() de Catalogo.gs (solo se usa en la demostración)
+function diaLocal(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function estadisticasDe(visitas, cat, dias, hoy) {
+  const menos = (n) => { const d = new Date(hoy + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  const desde = dias ? menos(dias - 1) : '', semana = menos(6);
+  const serie = []; for (let n = 6; n >= 0; n--) serie.push({ fecha: menos(n), vistas: 0 });
+  const cat0 = { hoy: 0, semana: 0, periodo: 0, total: 0 }, por = {};
+  visitas.forEach(v => {
+    if (v.producto === 'catalogo') {
+      cat0.total += v.vistas; if (v.fecha >= desde) cat0.periodo += v.vistas; if (v.fecha >= semana) cat0.semana += v.vistas; if (v.fecha === hoy) cat0.hoy += v.vistas;
+      const d = serie.find(x => x.fecha === v.fecha); if (d) d.vistas += v.vistas; return;
+    }
+    const x = por[v.producto] || (por[v.producto] = { id: v.producto, nombre: v.prenda, vistas: 0, likes: 0, vistasTotal: 0, likesTotal: 0, vistasHoy: 0 });
+    x.vistasTotal += v.vistas; x.likesTotal += v.likes;
+    if (v.fecha >= desde) { x.vistas += v.vistas; x.likes += v.likes; }
+    if (v.fecha === hoy) x.vistasHoy += v.vistas;
+  });
+  const productos = Object.values(por).map(x => {
+    const prod = cat.find(c => c.id === x.id);
+    x.likes = Math.max(0, x.likes); x.likesTotal = Math.max(0, x.likesTotal);
+    if (prod) { x.nombre = prod.nombre; x.foto = prod.fotos[0] || ''; x.estado = prod.estado; } else { x.foto = ''; x.estado = 'borrado'; }
+    return x;
+  }).filter(x => x.estado !== 'borrado');
+  return { ok: true, dias, hoy, catalogo: cat0, serie, likesPeriodo: productos.reduce((s, x) => s + x.likes, 0), productos };
+}
 // Lista de deseos: ¿ya hay algo que avisarle a la clienta? (igual que en Catalogo.gs)
 function hayParaElla(prod, talla) {
   return prod.estado === 'disponible' && (!talla || !prod.tallas.length || prod.tallas.some(t => t.toLowerCase() === talla.toLowerCase()));
@@ -1125,9 +1226,9 @@ function validarApartado(d) {
 // Con datos móviles la conexión se corta seguido (cambio de antena, 4G↔3G): las consultas se reintentan solas.
 // Poner sellos y entregar premios NO se reintentan, para no duplicarlos si el primer intento sí llegó.
 // Guardar productos, apartados y abonos sí se puede reintentar: cada uno lleva un código propio y el servidor no lo repite.
-const SIN_REINTENTO = ['sellar', 'canjear', 'cancelarApartado'];
+const SIN_REINTENTO = ['sellar', 'canjear', 'cancelarApartado', 'visita'];
 // El catálogo y los apartados viajan por POST (las fotos no caben en una dirección); los atiende Catalogo.gs
-const POR_POST = ['catalogo', 'subirFoto', 'guardarProducto', 'borrarProducto', 'apartados', 'misApartados', 'nuevoApartado', 'abonar', 'cancelarApartado', 'guardarDeseo', 'misDeseos', 'quitarDeseo', 'deseos', 'avisarDeseo', 'resumen'];
+const POR_POST = ['catalogo', 'subirFoto', 'guardarProducto', 'borrarProducto', 'apartados', 'misApartados', 'nuevoApartado', 'abonar', 'cancelarApartado', 'guardarDeseo', 'misDeseos', 'quitarDeseo', 'deseos', 'avisarDeseo', 'resumen', 'visita', 'estadisticas'];
 async function api(action, params = {}) {
   if (DEMO) return local[action](params);
   const intentos = SIN_REINTENTO.includes(action) ? 1 : 3;
@@ -1184,11 +1285,13 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 let clientaIniciada = false;
 let tiendaFoco = null;   // #tienda/apartados, #tienda/deseos, #tienda/clientas: baja directo a esa parte
 let vistaActual = 'clienta';
+let resFoco = null;      // #resumen/catalogo baja directo a visitas y me gusta
 let catPendiente = null;  // #catalogo/P-XXXXXX abre esa prenda directo (enlace para compartir)
 function vistaDeHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === 'catalogo' || h.startsWith('catalogo/')) { catPendiente = h.split('/')[1] || null; return 'catalogo'; }
   if (h.startsWith('tienda/')) { tiendaFoco = h.split('/')[1]; return 'tienda'; }
+  if (h.startsWith('resumen/')) { resFoco = h.split('/')[1]; return 'resumen'; }
   if (['jefa', 'inicio', 'duena', 'dueña', 'panel'].includes(h)) return 'jefa';
   return ['tienda', 'cartel', 'resumen'].includes(h) ? h : 'clienta';
 }
@@ -1314,7 +1417,7 @@ $('pin-hint').hidden = !DEMO;
 // recordar = la dueña marcó "Recordar en este celular": el PIN se queda guardado hasta que toque Salir
 async function validarPin(p, recordar) {
   const r = await api('pin', { pin: p });
-  if (r.ok) { PIN = p; sesion.set('jireh_pin', p); if (recordar) store.set('jireh_pin_fijo', p); actualizarVolver(); }
+  if (r.ok) { PIN = p; sesion.set('jireh_pin', p); store.set('jireh_es_duena', '1'); if (recordar) store.set('jireh_pin_fijo', p); actualizarVolver(); }
   return r;
 }
 function tiendaAbierta() {
@@ -1615,7 +1718,7 @@ const ordenar = (xs) => xs.sort((a, b) => (orden[a.estado] - orden[b.estado]) ||
 function initCatalogo() {
   if (!catCargado && !productos.length) { try { const c = JSON.parse(store.get('jireh_catalogo_copia')); if (Array.isArray(c)) productos = c; } catch {} }
   renderCatalogo();
-  recuperarPin().then(() => { cargarCatalogo(); if (!PIN) cargarMisDeseos(); });
+  recuperarPin().then(() => { cargarCatalogo(); if (!PIN) { cargarMisDeseos(); contarVisita('catalogo'); } else cargarStatsCat(); });
 }
 async function cargarCatalogo() {
   if (!productos.length) $('k-estado').textContent = 'Cargando catálogo…';
@@ -1635,8 +1738,11 @@ function abrirPendiente() {
 function cardHTML(p) {
   const badge = p.estado === 'oculto' ? '<span class="badge">Oculto</span>' : p.estado === 'agotado' ? '<span class="badge">Agotado</span>'
     : p.oferta ? `<span class="badge sale">-${Math.round(100 - 100 * p.oferta / p.precio)}%</span>` : '';
-  const heart = !PIN && misDeseos.some(w => w.producto === p.id) ? '<span class="heart" aria-label="En tu lista de deseos">♥</span>' : '';
-  return `<button type="button" class="prod${p.estado !== 'disponible' ? ' off' : ''}" data-id="${esc(p.id)}"><span class="ph">${p.fotos[0] ? imgHTML(p.fotos[0], 500, p.nombre) : ''}${badge}${heart}</span><span class="n">${esc(p.nombre)}</span>${coloresHTML(p)}<span class="price">${precioHTML(p)}</span></button>`;
+  // la clienta ve el corazón para dar "me gusta"; la dueña ve en su lugar cuántas la vieron y les gustó (7 días)
+  const like = PIN || p.estado === 'oculto' ? '' : `<button type="button" class="like" data-like="${esc(p.id)}" aria-pressed="${meGusta(p.id)}" aria-label="Me gusta: ${esc(p.nombre)}">${HEART_SVG}</button>`;
+  const e = PIN && statsCat && statsCat.porId[p.id], conDatos = e && (e.vistas || e.likes);
+  const st = PIN && statsCat ? `<span class="st">${conDatos ? `${plural(e.vistas, 'vista', 'vistas')} · ${e.likes} ♥` : 'Sin vistas'} en 7 días</span>` : '';
+  return `<div class="prod-w"><button type="button" class="prod${p.estado !== 'disponible' ? ' off' : ''}" data-id="${esc(p.id)}"><span class="ph">${p.fotos[0] ? imgHTML(p.fotos[0], 500, p.nombre) : ''}${badge}</span><span class="n">${esc(p.nombre)}</span>${coloresHTML(p)}<span class="price">${precioHTML(p)}</span>${st}</button>${like}</div>`;
 }
 // "3 colores: Negro, Beige, Rosa palo" debajo del nombre en la cuadrícula
 function coloresHTML(p) {
@@ -1660,6 +1766,8 @@ function renderCatalogo() {
 }
 $('k-cats').addEventListener('click', (e) => { const b = e.target.closest('button[data-cat]'); if (b) { catFiltro = b.dataset.cat; renderCatalogo(); } });
 $('k-grid').addEventListener('click', (e) => {
+  const l = e.target.closest('button[data-like]');
+  if (l) { const p = productos.find(x => x.id === l.dataset.like); if (p) alternarLike(p, l); return; }
   const b = e.target.closest('button[data-id]'); if (!b) return;
   const p = productos.find(x => x.id === b.dataset.id); if (p) PIN ? abrirEditor(p) : abrirDetalle(p);
 });
@@ -1671,7 +1779,7 @@ $('k-pin').addEventListener('submit', async (e) => {
   const r = await validarPin($('k-pin-in').value.trim());
   b.disabled = false;
   if (!r.ok) return showErr($('k-pin-err'), r.error || 'PIN incorrecto.');
-  $('k-pin-in').value = ''; showErr($('k-pin-err')); renderCatalogo(); cargarCatalogo(); toast('Modo dueña: ya puedes agregar productos');
+  $('k-pin-in').value = ''; showErr($('k-pin-err')); renderCatalogo(); cargarCatalogo(); cargarStatsCat(); toast('Modo dueña: ya puedes agregar productos');
 });
 $('k-salir').addEventListener('click', () => { salirDuena(); renderCatalogo(); cargarCatalogo(); });
 
@@ -1690,7 +1798,8 @@ function abrirDetalle(p) {
   $('d-agotado').hidden = p.estado !== 'agotado';
   $('d-wa').textContent = p.estado === 'agotado' ? 'Preguntar por WhatsApp' : 'Lo quiero, pedir por WhatsApp';
   $('d-editar').hidden = !PIN;
-  actualizarWA(); prepararDeseo();
+  actualizarWA(); prepararDeseo(); pintarLikeDetalle();
+  if (!PIN) contarVisita('vista', p.id);
   $('d-prod').showModal(); $('d-carr').scrollLeft = 0;
 }
 function renderTallasDetalle() {
@@ -1730,6 +1839,95 @@ $('d-share').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { toast(url, 8000); }
 });
 $('d-editar').addEventListener('click', () => { $('d-prod').close(); abrirEditor(detalle); });
+
+/* ---------- me gusta y visitas ---------- */
+// El corazón no pide nada: se recuerda en el celular (jireh_likes) y la hoja solo suma o resta 1 a la prenda.
+// Las visitas cuentan una vez al día por celular el catálogo y cada prenda. En el celular de la dueña no se cuenta nada.
+const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.4-9.3A5 5 0 0 1 12 6.6a5 5 0 0 1 9.4 4.6c-1.9 4.7-9.4 9.3-9.4 9.3z" stroke-linejoin="round"/></svg>';
+let misLikes = []; try { const c = JSON.parse(store.get('jireh_likes')); if (Array.isArray(c)) misLikes = c; } catch {}
+let statsCat = null;  // cifras de 7 días para las tarjetas del catálogo en modo dueña
+const meGusta = (id) => misLikes.includes(id);
+const esDuena = () => !!PIN || store.get('jireh_es_duena') === '1';
+function contarVisita(tipo, producto) {
+  if (esDuena()) return;
+  const hoy = diaLocal(), clave = tipo === 'catalogo' ? 'catalogo' : producto;
+  let v; try { v = JSON.parse(store.get('jireh_vistas')); } catch {}
+  if (!v || v.fecha !== hoy || !Array.isArray(v.ids)) v = { fecha: hoy, ids: [] };
+  if (v.ids.includes(clave)) return;
+  v.ids.push(clave); store.set('jireh_vistas', JSON.stringify(v));
+  api('visita', { tipo, producto: producto || '' });  // sin esperar: no detiene la página
+}
+function alternarLike(p, boton) {
+  const si = !meGusta(p.id);
+  misLikes = si ? misLikes.concat(p.id) : misLikes.filter(x => x !== p.id);
+  store.set('jireh_likes', JSON.stringify(misLikes));
+  if (!esDuena()) api('visita', { tipo: si ? 'like' : 'nolike', producto: p.id });
+  document.querySelectorAll(`[data-like="${CSS.escape(p.id)}"]`).forEach(b => b.setAttribute('aria-pressed', String(si)));
+  if (detalle && detalle.id === p.id) pintarLikeDetalle();
+  if (boton && si) { boton.classList.remove('pop'); void boton.offsetWidth; boton.classList.add('pop'); }
+  if (si && !store.get('jireh_like_tip') && !boton?.classList.contains('grande')) {
+    store.set('jireh_like_tip', '1');
+    toast('♥ Te gusta. Abre la prenda y toca «Avísame» para que te escribamos cuando llegue tu talla.', 5000);
+  } else toast(si ? '♥ Te gusta' : 'Quitaste tu me gusta', 1600);
+}
+function pintarLikeDetalle() {
+  const b = $('d-like'), p = detalle;
+  b.hidden = !!PIN || p.estado === 'oculto';
+  b.innerHTML = HEART_SVG; b.dataset.like = p.id;
+  b.setAttribute('aria-pressed', String(meGusta(p.id)));
+  b.setAttribute('aria-label', meGusta(p.id) ? 'Te gusta (tocar para quitar)' : 'Me gusta');
+}
+$('d-like').addEventListener('click', () => {
+  const b = $('d-like'), si = !meGusta(detalle.id);
+  alternarLike(detalle, b);
+  // después del corazón se ofrece el aviso de su talla, sin pedirlo a fuerza
+  if (si && !deseoDe(detalle) && !$('d-deseo-btn').hidden) { $('d-deseo-btn').classList.add('pop-aviso'); $('d-deseo-btn').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+});
+
+// Dueña: cifras de visitas y me gusta (acción 'estadisticas' de Catalogo.gs)
+const FALTA_GS = 'Para ver visitas y me gusta falta pegar el Catalogo.gs nuevo en Apps Script y hacer una "Nueva versión".';
+async function cargarStatsCat() {
+  if (!PIN) return;
+  const r = await api('estadisticas', { pin: PIN, dias: 7 });
+  if (!r.ok) return;
+  statsCat = { porId: Object.fromEntries(r.productos.map(x => [x.id, x])) };
+  if (!$('v-catalogo').hidden) renderCatalogo();
+}
+const vrowHTML = (x, cifra, texto) => `<a class="vrow" href="#catalogo/${esc(encodeURIComponent(x.id))}" style="color:inherit;text-decoration:none"><span class="mini-ph">${x.foto ? imgHTML(x.foto, 120, x.nombre) : ''}</span>
+  <span class="n">${esc(x.nombre)}</span><span class="t">${esc(texto)}</span><span class="s">${esc(cifra)}</span></a>`;
+function listasVisitas(r, n, elVistas, elLikes) {
+  const vistas = r.productos.filter(x => x.vistas).sort((a, b) => b.vistas - a.vistas || b.likes - a.likes).slice(0, n);
+  const likes = r.productos.filter(x => x.likes).sort((a, b) => b.likes - a.likes || b.vistas - a.vistas).slice(0, n);
+  elVistas.innerHTML = vistas.length ? vistas.map(x => vrowHTML(x, plural(x.vistas, 'vista', 'vistas'), x.likes ? plural(x.likes, 'me gusta', 'me gusta') : 'Sin me gusta')).join('')
+    : '<p class="note">Nadie ha abierto una prenda en este tiempo.</p>';
+  elLikes.innerHTML = likes.length ? likes.map(x => vrowHTML(x, x.likes + ' ♥', plural(x.vistas, 'vista', 'vistas'))).join('')
+    : '<p class="note">Todavía nadie ha dado me gusta en este tiempo.</p>';
+}
+const kpiHTML = (k, v, sub) => `<div class="kpi"><span class="k">${esc(k)}</span><b>${esc(v)}</b><span class="sub">${esc(sub)}</span></div>`;
+async function cargarVisitasJefa() {
+  const r = await api('estadisticas', { pin: PIN, dias: 7 });
+  if (!r.ok) { $('j-vis-kpis').innerHTML = ''; $('j-vis-listas').hidden = true; $('j-vis-nota').textContent = r.error === 'Acción no válida.' ? FALTA_GS : (r.error || 'No se pudieron cargar las visitas.'); return; }
+  $('j-vis-kpis').innerHTML = kpiHTML('Visitas hoy', r.catalogo.hoy, 'personas') + kpiHTML('Visitas', r.catalogo.semana, 'en 7 días') + kpiHTML('Me gusta', r.likesPeriodo, '♥ en 7 días');
+  const nada = !r.catalogo.total && !r.productos.length;
+  $('j-vis-nota').textContent = nada ? 'Aquí verás cuántas personas entran a tu catálogo y qué prendas les gustan. Se empieza a contar desde hoy.' : '';
+  $('j-vis-listas').hidden = nada;
+  if (!nada) listasVisitas(r, 3, $('j-vis-vistas'), $('j-vis-likes'));
+}
+async function cargarVisitasResumen() {
+  const r = await api('estadisticas', { pin: PIN, dias: resDias });
+  const panel = $('x-vis-panel');
+  if (!r.ok) { $('x-vis-n').textContent = ''; $('x-vis-kpis').innerHTML = `<p class="note">${esc(r.error === 'Acción no válida.' ? FALTA_GS : (r.error || 'No se pudieron cargar las visitas.'))}</p>`; return; }
+  const p = periodoTxt(r.dias);
+  $('x-vis-n').textContent = p;
+  $('x-vis-kpis').innerHTML = kpiHTML('Visitas', r.catalogo.periodo, p) + kpiHTML('Hoy', r.catalogo.hoy, 'personas') + kpiHTML('Me gusta', r.likesPeriodo, '♥ ' + p);
+  const max = Math.max(1, ...r.serie.map(d => d.vistas));
+  $('x-vis-serie').innerHTML = r.serie.map((d, i) => {
+    const dia = new Date(d.fecha + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '');
+    return `<div class="${i === 6 ? 'hoy' : ''}"><b>${d.vistas}</b><i style="height:${Math.round(d.vistas / max * 60)}px"></i>${i === 6 ? 'hoy' : esc(dia)}</div>`;
+  }).join('');
+  listasVisitas(r, 10, $('x-vis-vistas'), $('x-vis-likes'));
+  if (resFoco === 'catalogo') { resFoco = null; setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+}
 
 /* ---------- lista de deseos ---------- */
 let misDeseos = [], deseoTalla = null, deseoNuevo = null, deseosTienda = [];
@@ -1773,9 +1971,9 @@ $('t-deseos-list').addEventListener('click', async (e) => {
 function deseoDe(p) { return misDeseos.find(w => w.producto === p.id && w.estado !== 'quitado'); }
 function prepararDeseo() {
   const p = detalle, ya = deseoDe(p);
-  $('d-deseo').hidden = true; $('d-deseo-sin').hidden = true; showErr($('d-deseo-err'));
+  $('d-deseo').hidden = true; $('d-deseo-sin').hidden = true; showErr($('d-deseo-err')); $('d-deseo-btn').classList.remove('pop-aviso');
   $('d-deseo-btn').hidden = !!PIN || p.estado === 'oculto';
-  $('d-deseo-btn').textContent = ya ? `♥ En tu lista de deseos${ya.talla ? ' (talla ' + ya.talla + ')' : ''} · Quitar` : '♡ Guardar en mi lista de deseos';
+  $('d-deseo-btn').textContent = ya ? `🔔 Te avisamos${ya.talla ? ' de la talla ' + ya.talla : ''} · Quitar` : p.tallas.length ? '🔔 Avísame cuando llegue mi talla' : '🔔 Avísame si baja de precio';
 }
 function tallasDeseo(p) {
   if (!p.tallas.length) return [];
@@ -1817,6 +2015,7 @@ $('d-deseo-ok').addEventListener('click', async () => {
   b.disabled = false; b.textContent = 'Guardar y avisarme';
   if (!r.ok) return showErr($('d-deseo-err'), r.error);
   misDeseos = misDeseos.filter(w => w.id !== r.deseo.id).concat(r.deseo); store.set('jireh_deseos_copia', JSON.stringify(misDeseos));
+  if (!meGusta(p.id)) { misLikes = misLikes.concat(p.id); store.set('jireh_likes', JSON.stringify(misLikes)); if (!esDuena()) api('visita', { tipo: 'like', producto: p.id }); pintarLikeDetalle(); }
   prepararDeseo(); renderCatalogo(); renderMisDeseos();
   toast(r.deseo.listo || hayParaElla(p, r.deseo.talla) ? '¡Guardada! Te avisamos si baja de precio.' : `¡Guardada! Te avisamos cuando llegue${r.deseo.talla ? ' tu talla ' + r.deseo.talla : ''}.`, 3500);
 });
@@ -2022,7 +2221,7 @@ async function cargarResumen() {
     return;
   }
   resumen = r; $('x-estado').textContent = '';
-  renderResumen();
+  renderResumen(); cargarVisitasResumen();
 }
 const periodoTxt = (d) => d === 7 ? 'en 7 días' : d === 30 ? 'en 30 días' : d === 90 ? 'en 3 meses' : 'desde el inicio';
 const telBonito = (t) => String(t || '').replace(/(\d{2})(\d{4})(\d{4})/, '$1 $2 $3');
@@ -2108,6 +2307,7 @@ function initJefa() {
   });
 }
 async function cargarJefa() {
+  cargarVisitasJefa();
   const [c, a, d] = await Promise.all([api('clientes', { pin: PIN }), api('apartados', { pin: PIN }), api('deseos', { pin: PIN })]);
   if (c.ok) {
     const xs = c.clientes || [], hoy = new Date().toISOString().slice(0, 10);

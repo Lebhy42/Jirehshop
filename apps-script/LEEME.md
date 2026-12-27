@@ -60,3 +60,19 @@ para mandarles una promoción. Se entra con el mismo PIN de la tienda.
 El resumen solo **lee** las pestañas Clientes, Movimientos, Ventas, Apartados y Abonos; no cambia nada.
 "Lo más vendido" y lo que gastó cada clienta salen de la pestaña **Ventas** (punto de venta): para ligar una venta
 a una clienta, escribe su código (JR-…) en la columna **Clienta**. Mientras no haya ventas, se ordena por sellos.
+
+# Visitas y "me gusta" del catálogo (diciembre 2026)
+
+Viene dentro del mismo `Catalogo.gs`. Para activarlo: pega el `Catalogo.gs` nuevo encima del anterior y haz
+**Implementar > Gestionar implementaciones > lápiz > Nueva versión > Implementar** (no pide permisos nuevos).
+
+- **La clienta:** cada foto del catálogo tiene un corazón. Un toque es "me gusta", sin registrarse. Se recuerda en su celular.
+  Dentro de la prenda, el botón **🔔 Avísame cuando llegue mi talla** es la lista de deseos de siempre (ese sí pide tarjeta);
+  guardar un aviso también da "me gusta".
+- **Las visitas:** cada celular cuenta una vez al día el catálogo y una vez al día cada prenda que abre, así que son personas
+  distintas por día. El celular donde la dueña puso su PIN alguna vez no se cuenta. No se guarda nombre ni teléfono.
+- **La dueña:** en `#jefa`, panel **Tu catálogo** (visitas de hoy, de 7 días, me gusta y lo más visto / lo que más gusta).
+  **Ver todo** lleva al Resumen (`#resumen/catalogo`), que respeta el periodo (7 días, 30 días, 3 meses, todo) y trae la gráfica
+  de los últimos 7 días. En el catálogo en modo dueña, cada prenda muestra sus vistas y ♥ de 7 días. Las clientas no ven números.
+- Todo se guarda en la pestaña nueva **Visitas** (se crea sola): una fila por día y prenda, con `vistas` y `likes`.
+  La fila `catalogo` es la entrada al catálogo.

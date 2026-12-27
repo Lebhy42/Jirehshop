@@ -11,6 +11,7 @@
  *  - Los productos en la pestaña "Catalogo".
  *  - Los apartados en "Apartados" y cada abono en "Abonos".
  *  - La lista de deseos de las clientas en "Deseos".
+ *  - Las visitas y los "me gusta" (corazón) del catálogo en "Visitas": una fila por día y prenda.
  * Y arma el Resumen de la dueña (#resumen) leyendo Clientes, Movimientos, Ventas, Apartados y Abonos (no escribe nada).
  *
  * Después de pegarlo: Implementar > Gestionar implementaciones > (lápiz) > Versión: Nueva versión > Implementar.
@@ -30,6 +31,10 @@ const COLS_ABONO = ['fecha', 'abono', 'apartado', 'cliente', 'nombre', 'monto', 
 const HOJA_DESEOS = 'Deseos';
 const COLS_DESEO = ['id', 'cliente', 'nombre', 'producto', 'prenda', 'talla', 'color', 'precio', 'habia', 'alta', 'estado', 'actualizado'];
 const MAX_DESEOS = 30;      // deseos activos por clienta
+const HOJA_VISITAS = 'Visitas';
+const COLS_VISITA = ['fecha', 'producto', 'prenda', 'vistas', 'likes'];
+const VISITA_CATALOGO = 'catalogo';  // la fila del día para "entró al catálogo"
+const TIPOS_VISITA = ['catalogo', 'vista', 'like', 'nolike'];
 const ESTADOS = ['disponible', 'agotado', 'oculto'];
 const MAX_FOTO = 3 * 1024 * 1024;
 
@@ -275,6 +280,45 @@ const ACCIONES_CATALOGO = {
     return { ok: true, deseos: xs.map(w => { const t = pubDeseo(w, cat.find(x => x.id === w.producto)); t.tel = tels[w.cliente] || ''; return t; }) };
   },
 
+  /* ---------- visitas y me gusta ---------- */
+  // La página lo manda sin PIN, sin nombre ni teléfono. Cada celular cuenta una vez al día el catálogo y cada prenda
+  // (eso lo cuida la página), así "vistas" son personas distintas por día. El corazón suma 1 y quitarlo resta 1.
+  visita(p) {
+    const tipo = String(p.tipo || '');
+    if (TIPOS_VISITA.indexOf(tipo) < 0) return { ok: false, error: 'Visita no válida.' };
+    let id = VISITA_CATALOGO, prenda = '(entró al catálogo)';
+    if (tipo !== 'catalogo') {
+      const prod = leerCatalogo().find(x => x.id === String(p.producto || '') && x.estado !== 'oculto');
+      if (!prod) return { ok: true };  // una prenda que ya no está: no se cuenta
+      id = prod.id; prenda = prod.nombre;
+    }
+    return candadoCat(() => {
+      const h = hoja2(HOJA_VISITAS, COLS_VISITA);
+      const dia = hoyTexto();
+      // las filas de hoy siempre están hasta abajo: basta con revisar las últimas
+      const ultima = h.getLastRow(), desde = Math.max(2, ultima - 499);
+      const xs = ultima >= desde ? h.getRange(desde, 1, ultima - desde + 1, COLS_VISITA.length).getValues() : [];
+      let i = xs.length - 1;
+      for (; i >= 0; i--) if (diaTexto(xs[i][0]) === dia && String(xs[i][1]) === id) break;
+      const vistas = tipo === 'catalogo' || tipo === 'vista' ? 1 : 0;
+      const likes = tipo === 'like' ? 1 : tipo === 'nolike' ? -1 : 0;
+      if (i < 0) {
+        const r = h.getRange(ultima + 1, 1, 1, COLS_VISITA.length);
+        r.setNumberFormats([['@', '@', '@', '0', '0']]);
+        r.setValues([[dia, id, celda(prenda), vistas, likes]]);
+      } else {
+        h.getRange(desde + i, 3, 1, 3).setValues([[celda(prenda), (Number(xs[i][3]) || 0) + vistas, (Number(xs[i][4]) || 0) + likes]]);
+      }
+      return { ok: true };
+    });
+  },
+
+  // Para la dueña: cuántas personas entraron al catálogo y qué prendas ven y gustan más
+  estadisticas(p) {
+    if (!pinCatalogo(p.pin)) return SIN_PIN;
+    return estadisticasDe(leerVisitas(), leerCatalogo(), Number(p.dias) || 0, hoyTexto());
+  },
+
   // La dueña ya le mandó el aviso por WhatsApp: sale de su lista (la clienta lo sigue viendo en la suya)
   avisarDeseo(p) {
     if (!pinCatalogo(p.pin)) return SIN_PIN;
@@ -326,6 +370,48 @@ function pubDeseo(w, prod) {
     foto: prod && prod.fotos[0] || '', alta: w.alta, estado: w.estado, listo: n.listo, motivo: n.motivo,
   };
 }
+// Visitas: la fecha se guarda como texto "aaaa-mm-dd" en la zona horaria del proyecto (la de la tienda)
+function hoyTexto() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+function diaTexto(v) { return v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(v || '').slice(0, 10); }
+function leerVisitas() {
+  const h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_VISITAS);
+  if (!h || h.getLastRow() < 2) return [];
+  return h.getRange(2, 1, h.getLastRow() - 1, COLS_VISITA.length).getValues()
+    .map(r => ({ fecha: diaTexto(r[0]), producto: String(r[1] || ''), prenda: String(r[2] || ''), vistas: Number(r[3]) || 0, likes: Number(r[4]) || 0 }))
+    .filter(v => v.producto);
+}
+// Misma cuenta en la demostración de index.html (estadisticasDe). dias = 0 es "desde el inicio".
+function estadisticasDe(visitas, cat, dias, hoy) {
+  const menos = (n) => { const d = new Date(hoy + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  const desde = dias ? menos(dias - 1) : '', semana = menos(6);
+  const serie = [];
+  for (let n = 6; n >= 0; n--) serie.push({ fecha: menos(n), vistas: 0 });
+  const cat0 = { hoy: 0, semana: 0, periodo: 0, total: 0 };
+  const por = {};
+  visitas.forEach(v => {
+    if (v.producto === VISITA_CATALOGO) {
+      cat0.total += v.vistas;
+      if (v.fecha >= desde) cat0.periodo += v.vistas;
+      if (v.fecha >= semana) cat0.semana += v.vistas;
+      if (v.fecha === hoy) cat0.hoy += v.vistas;
+      const d = serie.find(x => x.fecha === v.fecha); if (d) d.vistas += v.vistas;
+      return;
+    }
+    const x = por[v.producto] || (por[v.producto] = { id: v.producto, nombre: v.prenda, vistas: 0, likes: 0, vistasTotal: 0, likesTotal: 0, vistasHoy: 0 });
+    x.vistasTotal += v.vistas; x.likesTotal += v.likes;
+    if (v.fecha >= desde) { x.vistas += v.vistas; x.likes += v.likes; }
+    if (v.fecha === hoy) x.vistasHoy += v.vistas;
+  });
+  const productos = Object.keys(por).map(k => {
+    const x = por[k], prod = cat.find(c => c.id === k);
+    x.likes = Math.max(0, x.likes); x.likesTotal = Math.max(0, x.likesTotal);
+    if (prod) { x.nombre = prod.nombre; x.foto = prod.fotos[0] || ''; x.estado = prod.estado; } else { x.foto = ''; x.estado = 'borrado'; }
+    return x;
+  }).filter(x => x.estado !== 'borrado');
+  const likesPeriodo = productos.reduce((s, x) => s + x.likes, 0);
+  return { ok: true, dias, hoy, catalogo: cat0, serie, likesPeriodo, productos };
+}
+
 // Usa el mismo PIN que Código.gs: se lo pregunta a su doGet con la acción 'pin', igual que la página
 function pinCatalogo(pin) {
   pin = String(pin || '');
